@@ -1,677 +1,419 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>《夜歸》</title>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>夜歸 · 未讀</title>
 <style>
+:root{--bg:#050608;--ph:#0d1017;--cd:#1a1f2e;--cd2:#232a3f;--ac:#e23b4a;--bl:#2f5fd0;--tx:#e9ebf2;--mu:#8a90a0;--gn:#6be28a;--gd:#f5b301;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:#050507;color:#e8e8ec;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh}
-body{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#17171f 0%,#050507 70%);overflow:hidden}
-#phone{position:relative;width:min(400px,100vw);height:min(820px,100dvh);background:#0b0b10;border:3px solid #2a2a33;border-radius:44px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 60px rgba(90,90,160,.12);display:flex;flex-direction:column}
-@media(max-width:480px){#phone{border-radius:0;border:none;height:100dvh}}
-#notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:110px;height:24px;background:#000;border-radius:14px;z-index:60}
-#statusbar{height:42px;padding:10px 22px 0;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;z-index:50;flex:0 0 auto}
-#statusbar .right{display:flex;gap:6px;align-items:center}
-#battWrap{width:26px;height:12px;border:1px solid #888;border-radius:3px;position:relative}
-#battFill{height:100%;background:#4ade80;border-radius:2px;transition:width .5s}
-#battFill.low{background:#f87171}
-#objective{margin:4px 14px 8px;padding:8px 12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;font-size:13px;color:#cfd2ff;flex:0 0 auto}
-#objective b{color:#fff}
-#stats{display:flex;gap:8px;margin:0 14px 8px;flex:0 0 auto}
-.stat{flex:1;background:rgba(255,255,255,.05);border-radius:12px;padding:6px 8px;font-size:12px;text-align:center}
-.stat .bar{height:5px;background:#26262f;border-radius:3px;margin-top:4px;overflow:hidden}
-.stat .bar i{display:block;height:100%;background:#7dd3fc;transition:width .4s}
-.stat.tension .bar i{background:#f87171}
-#screens{flex:1;position:relative;overflow:hidden}
-.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden}
-.screen.active{display:flex}
-.appbar{padding:12px 16px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;border-bottom:1px solid rgba(255,255,255,.07);flex:0 0 auto}
-.back{background:none;border:none;color:#9db4ff;font-size:20px;cursor:pointer;padding:2px 6px}
-.scroll{flex:1;overflow-y:auto;padding:14px;scrollbar-width:none}
-.scroll::-webkit-scrollbar{display:none}
-/* lock */
-#scr-lock{align-items:center;justify-content:center;background:linear-gradient(180deg,#101018,#1c1220 60%,#0a0a0e);text-align:center;cursor:pointer}
-#scr-lock .time{font-size:64px;font-weight:200;letter-spacing:2px}
-#scr-lock .date{color:#aaa;margin-bottom:30px}
-#scr-lock h1{font-size:44px;letter-spacing:14px;margin:10px 0 4px;text-shadow:0 0 24px rgba(255,60,60,.5)}
-#scr-lock .sub{color:#9a9aa8;font-size:14px;line-height:1.7;padding:0 36px}
-.pulse{animation:pulse 1.8s infinite;color:#cfd2ff;margin-top:36px;font-size:14px}
-@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
-/* home */
-#scr-home{background:linear-gradient(180deg,#14141e,#0d0d13)}
-#homeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px;padding:26px 18px}
-.app{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;color:#eee;font-size:12px;cursor:pointer;position:relative}
-.app .icon{width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
-.app:active .icon{transform:scale(.92)}
-.badge{position:absolute;top:-4px;right:8px;background:#ef4444;color:#fff;font-size:11px;min-width:19px;height:19px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 5px;font-weight:700}
-#homeHint{margin:6px 18px;padding:12px 14px;background:rgba(255,255,255,.05);border-radius:16px;font-size:13px;line-height:1.7;color:#c9c9d4}
-/* chat */
-.thread{display:flex;gap:12px;padding:12px 6px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer;align-items:center}
-.avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
-.thread .nm{font-weight:700}
-.thread .pv{color:#9a9aa8;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
-.thread .dot{margin-left:auto;width:10px;height:10px;border-radius:50%;background:#ef4444;display:none}
-.thread.unread .dot{display:block}
-.msg{max-width:78%;padding:9px 13px;border-radius:18px;margin:6px 0;font-size:15px;line-height:1.55;clear:both;white-space:pre-wrap;word-break:break-word}
-.msg.them{background:#23232e;float:left;border-bottom-left-radius:5px}
-.msg.me{background:#3b5bdb;float:right;border-bottom-right-radius:5px}
-.msg.sys{background:none;color:#8a8a98;font-size:12px;text-align:center;float:none;max-width:100%}
-.typing{float:left;background:#23232e;border-radius:18px;padding:12px 16px;margin:6px 0}
-.typing i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#aaa;margin-right:4px;animation:tp 1s infinite}
+html,body{height:100%;margin:0;background:radial-gradient(120% 100% at 50% 0,#1c1c28,#030304);color:var(--tx);font:15px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body{display:flex;align-items:center;justify-content:center}
+button{font:inherit;color:inherit;background:var(--cd);border:1px solid #2c3550;border-radius:12px;padding:11px 13px;width:100%;text-align:left;cursor:pointer}
+button:active{background:var(--cd2)}
+#case{height:100dvh;max-height:920px;width:100%;max-width:430px;padding:7px;background:#1d1d22;border-radius:46px;position:relative;box-shadow:0 0 0 2px #000,0 14px 60px #000}
+@media(max-width:480px){#case{border-radius:0;padding:0;max-height:none}}
+#ph{height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#10141f,#0a0d14);position:relative;overflow:hidden;border-radius:39px}
+@media(max-width:480px){#ph{border-radius:0}}
+#ph.warn{animation:warn 1s infinite}@keyframes warn{50%{box-shadow:inset 0 0 70px #e23b4a88}}
+#ph.shake{animation:shk .35s}@keyframes shk{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+#isl{position:absolute;top:9px;left:50%;width:88px;height:23px;margin-left:-44px;background:#000;border-radius:12px;z-index:30}
+#sb{display:flex;justify-content:space-between;align-items:center;padding:12px 24px 4px;font-size:13px;z-index:20}
+#bt{display:inline-block;width:24px;height:11px;border:1.5px solid #dde;border-radius:3px;position:relative;vertical-align:middle;margin-left:5px;padding:1px}
+#bt:after{content:'';position:absolute;right:-4px;top:2px;width:2px;height:4px;background:#dde;border-radius:1px}
+#bf{display:block;height:100%;background:var(--gn);transition:width .5s}
+#obj{margin:4px 12px 0;padding:7px 11px;background:#ffffff10;border:1px solid #ffffff1c;border-radius:11px;font-size:12.5px;color:#cfd4e4;z-index:5}
+#stats{display:flex;gap:6px;margin:6px 12px 0;font-size:12px;z-index:5}
+#stats span{flex:1;text-align:center;background:#ffffff0d;border:1px solid #ffffff18;border-radius:9px;padding:4px 2px}
+#scr{flex:1;overflow-y:auto;padding:10px 14px 16px;position:relative;scrollbar-width:none}
+#scr::-webkit-scrollbar{display:none}
+#toast{position:absolute;top:44px;left:10px;right:10px;background:#262c42f2;border:1px solid #3a4468;border-radius:15px;padding:10px 13px;font-size:13px;z-index:40;transform:translateY(-240%);transition:transform .35s;box-shadow:0 10px 30px #000a}
+#toast.on{transform:none}
+h2{margin:8px 0}h3{margin:6px 0}small,.mu{color:var(--mu)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 10px;margin-top:26px}
+.app{text-align:center;font-size:12px;cursor:pointer;position:relative}
+.app b{display:flex;align-items:center;justify-content:center;font-size:29px;height:58px;border-radius:16px;margin-bottom:5px;font-weight:400;box-shadow:inset 0 1px 0 #ffffff33,0 4px 12px #0008}
+.badge{position:absolute;top:-5px;right:2px;background:var(--ac);color:#fff;font-size:11px;min-width:19px;height:19px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.row{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid #ffffff12;cursor:pointer}
+.av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px;flex:none}
+.row .grow{flex:1;min-width:0}.row .prev{color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unread{background:var(--ac);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px}
+.back{width:auto;background:none;border:0;font-size:16px;padding:4px 8px 4px 0}
+.hd{display:flex;align-items:center;gap:6px;border-bottom:1px solid #ffffff14;padding-bottom:8px;margin-bottom:8px}
+.bub{max-width:79%;padding:8px 12px;border-radius:16px;margin:5px 0;clear:both;word-break:break-word}
+.bub.t{background:var(--cd);float:left;border-bottom-left-radius:5px}
+.bub.m{background:var(--bl);float:right;border-bottom-right-radius:5px}
+.bub.sys{background:none;color:var(--mu);font-size:12.5px;text-align:center;max-width:100%;float:none;clear:both}
+.typing{float:left;background:var(--cd);border-radius:16px;padding:10px 14px;margin:5px 0;clear:both}
+.typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#aab;animation:tp 1s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
-@keyframes tp{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
-#choices{padding:10px 14px 16px;display:flex;flex-direction:column;gap:8px;flex:0 0 auto}
-.choice{background:rgba(99,120,255,.14);border:1px solid rgba(130,150,255,.45);color:#dbe2ff;padding:12px;border-radius:14px;font-size:15px;cursor:pointer;text-align:left}
-.choice:active{background:rgba(99,120,255,.35)}
-/* map */
-#mapWrap{flex:1;position:relative;background:#0e1410;overflow:hidden}
-#mapSvg{width:100%;height:100%}
-#mapWrap.flicker{animation:flick .18s infinite}
-@keyframes flick{0%,100%{opacity:1}50%{opacity:.55}}
-#mapPanel{padding:12px 14px 16px;background:#101016;flex:0 0 auto}
-#distBar{height:8px;background:#26262f;border-radius:4px;overflow:hidden;margin:8px 0}
-#distFill{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#818cf8);transition:width .3s}
-.btnrow{display:flex;gap:8px;flex-wrap:wrap}
-.btn{flex:1;min-width:100px;background:#23232f;border:1px solid rgba(255,255,255,.14);color:#eee;padding:12px 8px;border-radius:14px;font-size:15px;cursor:pointer}
-.btn.primary{background:#3b5bdb;border-color:#3b5bdb;font-weight:700}
-.btn:disabled{opacity:.4}
-.btn:active{transform:scale(.97)}
-/* scene / danger */
-#scr-scene{background:#070708;overflow-y:auto}
-#sceneArt{flex:0 0 34dvh;min-height:220px;position:relative;overflow:hidden;background:linear-gradient(180deg,#0a0d18 0%,#11131c 55%,#050505 100%)}
-.moon{position:absolute;top:36px;right:44px;width:44px;height:44px;border-radius:50%;background:#e8e6d8;box-shadow:0 0 40px rgba(240,240,210,.5)}
-.bldg{position:absolute;bottom:26%;background:#14161f;border-top:2px solid #232635}
-.win{position:absolute;width:9px;height:12px;background:#2c2f3d}
-.win.lit{background:#f5c86b;box-shadow:0 0 8px rgba(245,200,107,.7)}
-#street{position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(180deg,#17181d,#0a0a0c);border-top:2px solid #2a2c36}
-.lamp{position:absolute;bottom:24%;width:4px;height:34%;background:#26282f}
-.lamp::before{content:"";position:absolute;top:-8px;left:-9px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#ffe9a8,#f5c86b55 60%,transparent 72%)}
-#killer{position:absolute;bottom:12%;left:56%;width:72px;transition:left .3s;filter:drop-shadow(0 0 12px rgba(0,0,0,.9))}
-#sceneText{padding:12px 16px 4px;font-size:15.5px;line-height:1.6}
-#hideTimerWrap{height:10px;background:#2a1518;margin:6px 16px;border-radius:5px;overflow:hidden}
-#hideTimer{height:100%;width:100%;background:#ef4444}
-.shake{animation:shake .45s}
-@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-5px,-2px)}80%{transform:translate(4px,3px)}}
-.glitch{animation:glitch .3s steps(2) 3}
-@keyframes glitch{0%{transform:translate(0);filter:none}50%{transform:translate(3px,-2px);filter:hue-rotate(90deg) saturate(3)}100%{transform:translate(-3px,2px);filter:invert(.15)}}
-/* keypad */
-#pinDots{display:flex;gap:14px;justify-content:center;margin:18px 0}
-#pinDots i{width:16px;height:16px;border-radius:50%;border:2px solid #888}
-#pinDots i.on{background:#fff}
-#keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 44px}
-.key{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.08);border:none;color:#fff;font-size:26px;cursor:pointer}
-.key:active{background:rgba(255,255,255,.25)}
-/* call */
-#scr-call{align-items:center;justify-content:space-between;background:linear-gradient(180deg,#15151f,#0a0a0f);padding:70px 0 50px;text-align:center}
-#callAvatar{width:110px;height:110px;border-radius:50%;background:#23232f;display:flex;align-items:center;justify-content:center;font-size:52px;margin:0 auto 18px}
-.callbtns{display:flex;gap:56px;justify-content:center}
-.callbtn{width:70px;height:70px;border-radius:50%;border:none;font-size:30px;cursor:pointer;color:#fff}
-.accept{background:#22c55e;animation:pulse 1.2s infinite}
-.decline{background:#ef4444;transform:rotate(135deg)}
-.contact{display:flex;align-items:center;gap:12px;padding:13px 6px;border-bottom:1px solid rgba(255,255,255,.06)}
-.contact button{margin-left:auto;background:#1d2b1d;color:#4ade80;border:1px solid #2f4a2f;border-radius:12px;padding:8px 14px;cursor:pointer;font-size:14px}
-.contact button:disabled{opacity:.35}
-/* news */
-.newsCard{background:#17171f;border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:14px;margin-bottom:12px;line-height:1.65;font-size:14px}
-.newsCard h3{margin:0 0 6px;font-size:16px}
-.newsCard .src{color:#8a8a98;font-size:12px}
-.clueTag{display:inline-block;background:#3a2f10;color:#f5c86b;font-size:12px;padding:2px 8px;border-radius:8px;margin-top:8px}
-/* minigame */
-#gameBox{position:relative;height:340px;background:#12121a;border-radius:18px;overflow:hidden;margin:14px}
-#target{position:absolute;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#a5f3fc,#0284c7);border:none;cursor:pointer;box-shadow:0 0 22px rgba(56,189,248,.7);font-size:24px}
-/* toast */
-#toast{position:absolute;top:48px;left:12px;right:12px;background:rgba(28,28,38,.95);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:12px 14px;z-index:80;transform:translateY(-240%);transition:transform .35s;font-size:14px;line-height:1.5;box-shadow:0 14px 34px rgba(0,0,0,.6)}
-#toast.show{transform:translateY(0)}
-#toast b{display:block;margin-bottom:2px}
-#muteBtn{position:absolute;bottom:14px;right:14px;z-index:70;background:rgba(255,255,255,.1);border:none;color:#fff;width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer}
-/* ending */
-#scr-end{align-items:center;justify-content:center;text-align:center;padding:34px;background:radial-gradient(ellipse at 50% 35%,#1c1420,#070708 75%)}
-#endTitle{font-size:34px;letter-spacing:4px;margin:8px 0}
-#endBody{line-height:1.85;color:#c9c9d4;font-size:15px;white-space:pre-wrap}
-#endSummary{margin:18px 0;font-size:13px;color:#9a9aa8;line-height:1.8}
-</style>
-</head>
-<body>
-<div id="phone">
-  <div id="notch"></div>
-  <div id="statusbar">
-    <span id="clock">23:47</span>
-    <span class="right"><span>5G ▂▄▆</span><span id="battPct">86%</span><span id="battWrap"><span id="battFill" style="width:86%;display:block"></span></span></span>
-  </div>
-  <div id="objective" style="display:none"></div>
-  <div id="stats" style="display:none">
-    <div class="stat">🧘 冷靜<div class="bar"><i id="calmBar" style="width:80%"></i></div></div>
-    <div class="stat tension">😨 緊張<div class="bar"><i id="tensionBar" style="width:10%"></i></div></div>
-    <div class="stat">🔎 線索 <b id="clueCount">0</b>/4</div>
-  </div>
-  <div id="screens">
-    <!-- LOCK -->
-    <section class="screen active" id="scr-lock">
-      <div class="time" id="lockTime">23:47</div>
-      <div class="date">12月16日 星期三 · 晴，9°C</div>
-      <h1>夜 歸</h1>
-      <div class="sub">深夜，你只是出門買個宵夜。<br>但這座城市今晚，不太對勁。<br>每個決定、每則訊息、每個聯絡人——<br>都可能改變你的結局。</div>
-      <div class="pulse">— 點按螢幕開始 —</div>
-    </section>
-    <!-- HOME -->
-    <section class="screen" id="scr-home">
-      <div id="homeGrid"></div>
-      <div id="homeHint"></div>
-    </section>
-    <!-- CHAT LIST -->
-    <section class="screen" id="scr-chats">
-      <div class="appbar"><button class="back" data-go="home">‹</button>聊天</div>
-      <div class="scroll" id="threadList"></div>
-    </section>
-    <!-- CHAT THREAD -->
-    <section class="screen" id="scr-thread">
-      <div class="appbar"><button class="back" data-go="chats">‹</button><span id="threadTitle"></span></div>
-      <div class="scroll" id="msgBox"></div>
-      <div id="choices"></div>
-    </section>
-    <!-- PHONE -->
-    <section class="screen" id="scr-phone">
-      <div class="appbar"><button class="back" data-go="home">‹</button>電話</div>
-      <div class="scroll" id="contactList"></div>
-    </section>
-    <!-- INCOMING CALL -->
-    <section class="screen" id="scr-call">
-      <div>
-        <div id="callAvatar">👤</div>
-        <div id="callName" style="font-size:26px;font-weight:700">未知來電</div>
-        <div id="callSub" style="color:#9a9aa8;margin-top:6px">行動電話</div>
-      </div>
-      <div class="callbtns">
-        <button class="callbtn decline" id="btnDecline">📞</button>
-        <button class="callbtn accept" id="btnAccept">📞</button>
-      </div>
-    </section>
-    <!-- MAP -->
-    <section class="screen" id="scr-map">
-      <div class="appbar"><button class="back" data-go="home">‹</button>地圖 · GPS</div>
-      <div id="mapWrap">
-        <svg id="mapSvg" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid slice">
-          <rect width="400" height="460" fill="#0e1410"/>
-          <g stroke="#2b3440" stroke-width="16" stroke-linecap="round">
-            <path d="M60 420 L60 200 L200 200 L200 90 L330 90" fill="none"/>
-            <path d="M60 200 L330 200 L330 90" fill="none" opacity=".55"/>
-            <path d="M200 200 L260 320 L330 330" fill="none" opacity=".55"/>
-          </g>
-          <g stroke="#f5c86b" stroke-width="1.6" stroke-dasharray="7 9" opacity=".5">
-            <path d="M60 420 L60 200 L200 200 L200 90 L330 90" fill="none"/>
-          </g>
-          <path id="routeLine" d="" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>
-          <g font-size="13" fill="#cfd6e4" font-family="sans-serif">
-            <text x="34" y="452">🏢 我的公寓</text>
-            <text x="16" y="186">🏪 便利商店</text>
-            <text x="168" y="222">🌳 公園</text>
-            <text x="238" y="306">🌑 巷子</text>
-            <text x="286" y="74">🚓 警察局</text>
-            <text x="288" y="222">🚏 公車站</text>
-          </g>
-          <circle cx="60" cy="420" r="7" fill="#f5c86b"/>
-          <circle cx="60" cy="200" r="7" fill="#4ade80"/>
-          <circle cx="200" cy="200" r="7" fill="#86efac"/>
-          <circle cx="330" cy="90" r="7" fill="#60a5fa"/>
-          <circle id="gpsPulse" cx="60" cy="420" r="16" fill="rgba(56,189,248,.25)"/>
-          <circle id="gpsDot" cx="60" cy="420" r="8" fill="#38bdf8" stroke="#fff" stroke-width="2.5"/>
-          <text id="killerMark" x="-50" y="-50" font-size="20">🔪</text>
-        </svg>
-      </div>
-      <div id="mapPanel">
-        <div id="mapInfo" style="font-size:14px;line-height:1.6">GPS 定位中…</div>
-        <div id="distBar"><div id="distFill"></div></div>
-        <div class="btnrow" id="mapBtns"></div>
-      </div>
-    </section>
-    <!-- SCENE -->
-    <section class="screen" id="scr-scene">
-      <div id="sceneArt">
-        <div class="moon"></div>
-        <div class="bldg" style="left:0;width:120px;height:46%"></div>
-        <div class="bldg" style="right:0;width:100px;height:56%"></div>
-        <div class="lamp" style="left:16%"></div>
-        <div class="lamp" style="right:14%"></div>
-        <div id="street"></div>
-        <svg id="killer" viewBox="0 0 90 170">
-          <circle cx="45" cy="20" r="14" fill="#0a0a0c" stroke="#3a3d4a" stroke-width="2"/>
-          <circle cx="40" cy="18" r="2.4" fill="#e8e8ec"/><circle cx="50" cy="18" r="2.4" fill="#e8e8ec"/>
-          <path d="M45 34 L45 92 M45 48 L18 74 M45 48 L74 66 M45 92 L28 150 M45 92 L64 150" stroke="#0a0a0c" stroke-width="11" stroke-linecap="round" fill="none"/>
-          <path d="M45 34 L45 92 M45 48 L18 74 M45 48 L74 66 M45 92 L28 150 M45 92 L64 150" stroke="#2e3140" stroke-width="3" stroke-linecap="round" fill="none"/>
-          <path d="M74 66 L88 58 L90 70 L76 74 Z" fill="#c7ccd8"/>
-          <rect x="68" y="63" width="9" height="5" rx="2" fill="#5b3a22" transform="rotate(-18 72 65)"/>
-        </svg>
-      </div>
-      <div id="sceneText"></div>
-      <div id="hideTimerWrap" style="display:none"><div id="hideTimer"></div></div>
-      <div id="choicesScene" style="padding:8px 14px 16px;display:flex;flex-direction:column;gap:8px"></div>
-    </section>
-    <!-- KEYPAD -->
-    <section class="screen" id="scr-keypad">
-      <div class="appbar"><button class="back" data-go="home">‹</button>公寓門禁</div>
-      <div style="text-align:center;padding-top:26px">
-        <div style="font-size:44px">🔐</div>
-        <p style="color:#c9c9d4;line-height:1.7;padding:0 30px" id="pinHint">輸入四位數門禁密碼</p>
-        <div id="pinDots"><i></i><i></i><i></i><i></i></div>
-        <div id="keypad"></div>
-        <p id="pinMsg" style="color:#f87171;min-height:22px"></p>
-      </div>
-    </section>
-    <!-- NEWS -->
-    <section class="screen" id="scr-news">
-      <div class="appbar"><button class="back" data-go="home">‹</button>新聞</div>
-      <div class="scroll" id="newsBox"></div>
-    </section>
-    <!-- MINIGAME -->
-    <section class="screen" id="scr-game">
-      <div class="appbar"><button class="back" data-go="home">‹</button>小遊戲 · 深呼吸</div>
-      <p style="padding:12px 18px 0;line-height:1.7;color:#c9c9d4;font-size:14px">點中浮現的光點，調整呼吸。成功點中 6 個，冷靜值回復，躲藏反應時間也會變長。</p>
-      <div id="gameBox"></div>
-      <div style="padding:0 16px 18px" class="btnrow">
-        <button class="btn primary" id="btnStartGame">開始</button>
-        <div class="btn" style="text-align:center" id="gameScore">0 / 6</div>
-      </div>
-    </section>
-    <!-- ENDING -->
-    <section class="screen" id="scr-end">
-      <div id="endEmoji" style="font-size:56px"></div>
-      <div id="endTitle"></div>
-      <div id="endBody"></div>
-      <div id="endSummary"></div>
-      <button class="btn primary" style="flex:0 0 auto;padding:14px 42px" onclick="location.reload()">重新開始</button>
-    </section>
-  </div>
-  <div id="toast"></div>
-  <button id="muteBtn" title="音效開關">🔊</button>
-</div>
+@keyframes tp{40%{transform:translateY(-4px);opacity:1}0%,100%{opacity:.4}}
+.choices{clear:both;padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.choices button{border-color:#3a4a7a;background:#1c2745}
+.card{background:var(--cd);border:1px solid #2c3550;border-radius:15px;padding:13px;margin:10px 0}
+.clue{color:var(--gd);font-size:13px;margin-top:7px}
+.art{height:31dvh;min-height:200px;border-radius:16px;position:relative;overflow:hidden;margin-bottom:12px;background:linear-gradient(180deg,#0a0f22,#05070d 70%);border:1px solid #ffffff14}
+.art .moon{position:absolute;top:16px;right:22px;width:34px;height:34px;border-radius:50%;background:#f4ecd2;box-shadow:0 0 34px #f4ecd288}
+.art .ground{position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(180deg,#141a2a,#070a12)}
+.art .lamp{position:absolute;bottom:24%;width:5px;height:44%;background:#2a3044}
+.art .lamp:before{content:'';position:absolute;top:-9px;left:-7px;width:19px;height:19px;border-radius:50%;background:#ffd98a;box-shadow:0 0 42px 17px #ffd98a44}
+.art .fig{position:absolute;bottom:23%;font-size:74px;filter:brightness(.16) drop-shadow(0 0 3px #000);line-height:1}
+.art .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:88px;filter:drop-shadow(0 10px 24px #000)}
+.art .cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#aeb6cc;font-size:12.5px;letter-spacing:2px}
+#tbar{height:7px;background:#ffffff1c;border-radius:4px;overflow:hidden;margin:10px 0}
+#tfill{height:100%;background:var(--ac);width:100%}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+.pad button{text-align:center;font-size:21px;padding:14px 0}
+#pinshow{text-align:center;font-size:30px;letter-spacing:14px;min-height:42px}
+svg{width:100%;display:block;border-radius:14px}
+#lock{position:absolute;inset:0;z-index:50;background:linear-gradient(180deg,#0b1020,#05070d 75%);display:flex;flex-direction:column;align-items:center;padding:74px 26px 30px;text-align:center;overflow-y:auto}
+#lock h1{font-size:44px;letter-spacing:12px;margin:14px 0 4px;font-weight:300}
+#lock .sub{color:#b9c0d6;font-size:14px;line-height:1.8}
+#lock .btns{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:10px}
+#lock button{text-align:center;padding:14px}
+.primary{background:var(--bl)!important;border-color:#4a74e0!important}
+.danger{background:#3a1420!important;border-color:#7a2436!important}
+#end{position:absolute;inset:0;background:#000d;z-index:60;display:none;padding:46px 22px 26px;overflow-y:auto}
+#end h2{font-size:27px}
+.endgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.endcard{background:var(--cd);border:1px solid #2c3550;border-radius:13px;padding:12px;font-size:13px}
+.endcard.locked{opacity:.45}
+.trust{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #ffffff10;font-size:14px}
+.hearts{color:#ff7d9c;letter-spacing:2px}
+#breath{position:relative;height:330px;background:radial-gradient(circle at 50% 45%,#16203c,#080b14 72%);border-radius:16px;overflow:hidden}
+.dot2{position:absolute;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#cfe4ff,#5f8fe8);box-shadow:0 0 26px #7fb0ff;cursor:pointer;animation:pu 1.1s infinite}
+@keyframes pu{50%{transform:scale(1.14)}}
+.callui{text-align:center;padding-top:36px}.callui .av{width:92px;height:92px;font-size:46px;margin:0 auto 14px}
+</style></head><body>
+<div id="case"><div id="ph">
+<div id="isl"></div>
+<div id="sb"><span id="clock">23:47</span><span>📶<span id="bt"><span id="bf" style="width:86%"></span></span><span id="bpct">86%</span></span></div>
+<div id="obj">🎯 載入中…</div>
+<div id="stats"></div>
+<div id="scr"></div>
+<div id="toast"></div>
+<div id="lock"></div>
+<div id="end"></div>
+</div></div>
 <script>
 "use strict";
-const $=id=>document.getElementById(id);
-const S={stage:0,calm:80,tension:10,battery:86,clues:new Set(),flags:{},minutes:23*60+47,
- moving:false,progress:0,segment:null,eventFired:{},pin:"",pinTries:0,muted:false,choicesLog:[],gameHits:0};
-const PLACES={home:[60,420],store:[60,200],park:[200,200],alley:[260,320],police:[330,90],bus:[330,200]};
-let pos=[...PLACES.home];
-/* ---------- audio ---------- */
-let AC=null;
-function beep(f=880,d=.12,type="sine",g=.05){if(S.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
- const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.value=g;
- o.connect(v);v.connect(AC.destination);o.start();v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d);}catch(e){}}
-$("muteBtn").onclick=()=>{S.muted=!S.muted;$("muteBtn").textContent=S.muted?"🔇":"🔊";};
-/* ---------- ui helpers ---------- */
-function show(name){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
- $("scr-"+name).classList.add("active");if(name==="home")renderHome();}
-document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{beep(600,.06);show(b.dataset.go);});
-function toast(title,body){const t=$("toast");t.innerHTML="<b>"+title+"</b>"+body;t.classList.add("show");
- beep(1180,.1);setTimeout(()=>t.classList.remove("show"),3600);}
-function objective(html){$("objective").style.display="block";$("objective").innerHTML="🎯 "+html;}
-function clockStr(){const h=Math.floor(S.minutes/60)%24,m=S.minutes%60;
- return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");}
-function tick(min=1){S.minutes+=min;$("clock").textContent=clockStr();$("lockTime").textContent=clockStr();
- S.battery=Math.max(0,S.battery-min*0.35);renderStats();}
-function renderStats(){
- $("calmBar").style.width=S.calm+"%";$("tensionBar").style.width=S.tension+"%";
- $("clueCount").textContent=S.clues.size;
- const b=Math.round(S.battery);$("battPct").textContent=b+"%";
- $("battFill").style.width=b+"%";$("battFill").className=b<20?"low":"";
- $("mapWrap").classList.toggle("flicker",S.battery<20);
-}
-function addClue(id,label){if(S.clues.has(id))return;S.clues.add(id);renderStats();
- toast("🔎 獲得線索",label+"（"+S.clues.size+"/4）");beep(1320,.15);}
-function calm(d){S.calm=Math.max(0,Math.min(100,S.calm+d));renderStats();}
-function tense(d){S.tension=Math.max(0,Math.min(100,S.tension+d));renderStats();}
-function shake(){const p=$("phone");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake");}
-function glitch(){const p=$("phone");p.classList.remove("glitch");void p.offsetWidth;p.classList.add("glitch");beep(140,.3,"sawtooth",.06);}
-/* ---------- home ---------- */
-const APPS=[["chat","💬","聊天","linear-gradient(135deg,#22c55e,#15803d)"],
- ["phone","📞","電話","linear-gradient(135deg,#3b82f6,#1d4ed8)"],
- ["map","🗺️","地圖","linear-gradient(135deg,#f59e0b,#b45309)"],
- ["news","📰","新聞","linear-gradient(135deg,#64748b,#334155)"],
- ["game","🎮","小遊戲","linear-gradient(135deg,#a855f7,#6d28d9)"],
- ["keypad","🔐","門禁","linear-gradient(135deg,#475569,#1e293b)"]];
-const unread={chat:0,news:1};
-function renderHome(){
- $("homeGrid").innerHTML=APPS.map(a=>'<button class="app" data-app="'+a[0]+'"><span class="icon" style="background:'+a[3]+'">'+a[1]+'</span>'+a[2]+
-  (unread[a[0]]?'<span class="badge">'+unread[a[0]]+'</span>':"")+"</button>").join("");
- document.querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>openApp(b.dataset.app));
-}
-function openApp(app){beep(700,.06);
- if(app==="chat"){unread.chat=0;renderThreads();show("chats");}
- else if(app==="map"){show("map");renderMapPanel();}
- else if(app==="news"){unread.news=0;renderNews();show("news");}
- else if(app==="phone"){renderContacts();show("phone");}
- else if(app==="game"){show("game");}
- else if(app==="keypad"){if(S.stage>=7){show("keypad");}else toast("🔐 門禁","你還不在公寓門口。");}
-}
-/* ---------- chat engine ---------- */
-const THREADS={
- zhe:{name:"阿哲（室友）",avatar:"🧑",color:"#14532d",msgs:[],preview:""},
- mom:{name:"媽媽",avatar:"👩",color:"#7c2d12",msgs:[],preview:""},
- manager:{name:"管理員 陳伯",avatar:"👴",color:"#334155",msgs:[],preview:""},
- stranger:{name:"+886 9XX-XXX-XXX",avatar:"❓",color:"#3f3f46",msgs:[],preview:""},
+const $=s=>document.querySelector(s), scr=$('#scr');
+const SAVE='nightwalk2-save', GAL='nightwalk2-endings';
+const ENDINGS={
+ DEAD:{t:'BAD END · 被殺害',good:false,d:'第四名被害者'},
+ FAKE:{t:'BAD END · 假警察',good:false,d:'你走向了假警察'},
+ HOME:{t:'NORMAL END · 獨自逃回家',good:true,d:'活下來了，但他還在外面'},
+ FRIEND:{t:'GOOD END · 朋友救援',good:true,d:'有人為你衝進夜裡'},
+ HERO:{t:'GOOD END · 反擊制伏',good:true,d:'你不再只是受害者'},
+ REAL:{t:'REAL END · 落網',good:true,d:'連環殺人案告破'}};
+let AC=null,heartT=null,amb=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,g,slide){const a=audio();if(!a)return;const o=a.createOscillator(),v=a.createGain();o.type=type||'sine';o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+d);v.gain.setValueAtTime(g||.06,a.currentTime);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+d)}
+function snd(k){if(k==='pop')tone(880,.09,'sine',.05,1320);else if(k==='send')tone(660,.08,'sine',.04,990);else if(k==='scare'){tone(140,.7,'sawtooth',.12,55);tone(1244,.5,'square',.05,311)}else if(k==='ok'){tone(660,.15);setTimeout(()=>tone(990,.2),120)}else if(k==='ring'){tone(1046,.25,'sine',.05);setTimeout(()=>tone(1046,.25,'sine',.05),350)}else if(k==='step')tone(90,.08,'triangle',.05,60)}
+function ambient(on){const a=audio();if(!a)return;if(on&&!amb){amb=a.createOscillator();const v=a.createGain();amb.type='sine';amb.frequency.value=52;v.gain.value=.016;amb.connect(v).connect(a.destination);amb.start()}else if(!on&&amb){try{amb.stop()}catch(e){}amb=null}}
+function heartbeat(on){clearInterval(heartT);heartT=null;if(on){const beat=()=>{tone(58,.13,'sine',.16,40);setTimeout(()=>tone(52,.11,'sine',.11,38),190)};beat();heartT=setInterval(beat,820)}}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+let S;
+function fresh(){return{chapter:1,scene:'intro',app:'home',thread:null,calm:60,tense:20,clues:[],battery:86,mins:23*60+47,
+ trust:{xiaoyu:2,ajie:2,mom:3,wang:1,lin:0},share:{},flags:{},log:[],objective:'先看聊天和新聞，了解今晚發生了什麼。',
+ msgs:{xiaoyu:[],ajie:[],mom:[],wang:[],lin:[],stranger:[]},unread:{},stage:{},route:null,at:'home',over:false,pin:'',pinTry:0,called110:false,policeComing:false}}
+const PEOPLE={
+ xiaoyu:{n:'小雨',e:'👧',c:'#5a2d4a',sub:'閨蜜'},
+ ajie:{n:'阿杰',e:'🧑',c:'#274a5a',sub:'室友 · 在家等你'},
+ mom:{n:'媽媽',e:'👩',c:'#5a4630',sub:'應該睡了'},
+ wang:{n:'管理員 王伯',e:'👴',c:'#3d4a2d',sub:'星海公寓大廳'},
+ lin:{n:'林警官',e:'👮',c:'#27355a',sub:'轄區派出所'},
+ stranger:{n:'陌生號碼',e:'❓',c:'#333',sub:'未知來電者'}};
+function save(){if(S&&!S.over)try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.scene?s:null}catch(e){return null}}
+function gallery(){try{return JSON.parse(localStorage.getItem(GAL))||[]}catch(e){return[]}}
+function clock(){const h=Math.floor(S.mins/60)%24,m=S.mins%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+function tick(min){S.mins+=min||0;if(min&&Math.random()<.5)S.battery=Math.max(1,S.battery-1);hud();save()}
+function hud(){$('#clock').textContent=clock();$('#bf').style.width=S.battery+'%';$('#bf').style.background=S.battery<20?'#e23b4a':'#6be28a';$('#bpct').textContent=S.battery+'%';
+ $('#obj').innerHTML='🎯 '+S.objective;
+ const sh=Object.keys(S.share).filter(k=>S.share[k]).map(k=>PEOPLE[k]?PEOPLE[k].n:k);
+ $('#stats').innerHTML=`<span>😌 冷靜 <b>${S.calm}</b></span><span>😨 緊張 <b>${S.tense}</b></span><span>🔎 線索 <b>${S.clues.length}/8</b></span><span>📍 ${sh.length?'分享給 '+sh.join('、'):'未分享位置'}</span>`}
+function toast(t){const e=$('#toast');e.innerHTML=t;e.classList.add('on');snd('pop');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3400)}
+function obj(t){S.objective=t;hud();save()}
+function clue(c){if(!S.clues.includes(c)){S.clues.push(c);toast('🔎 新線索：'+c)}hud();save()}
+function adj(calm,tense){S.calm=Math.max(0,Math.min(100,S.calm+(calm||0)));S.tense=Math.max(0,Math.min(100,S.tense+(tense||0)));hud();save()}
+function trust(id,d){if(S.trust[id]!=null)S.trust[id]=Math.max(0,Math.min(5,S.trust[id]+d));save()}
+function log(t){S.log.push(t);save()}
+function shake(){const p=$('#ph');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');vib([60,40,90])}
+function danger(on){$('#ph').classList.toggle('warn',!!on);heartbeat(!!on);if(on)vib(120)}
+function msg(id,who,text){S.msgs[id].push({who,text});if(S.app!=='chat'||S.thread!==id)S.unread[id]=(S.unread[id]||0)+1;save()}
+function themSay(id,text,cb){msg(id,'t',text);if(S.app==='chat'&&S.thread===id){drawMsgs(true);setTimeout(()=>{drawMsgs();cb&&cb()},650)}else{toast('💬 <b>'+PEOPLE[id].n+'</b>：'+text.replace(/<[^>]+>/g,''));cb&&cb()}}
+function meSay(id,text,cb){msg(id,'m',text);snd('send');drawMsgs();setTimeout(()=>cb&&cb(),450)}
+function ask(id,choices){if(S.app!=='chat'||S.thread!==id)return;
+ const d=document.createElement('div');d.className='choices';
+ choices.forEach(c=>{const b=document.createElement('button');b.textContent=c.t;b.onclick=()=>{d.remove();meSay(id,c.t,()=>c.do&&c.do())};d.appendChild(b)});
+ scr.appendChild(d);scr.scrollTop=scr.scrollHeight}
+function drawMsgs(typing){const id=S.thread;if(!id)return;
+ let h=`<div class="hd"><button class="back" onclick="go('chat')">‹</button><div class="av" style="background:${PEOPLE[id].c};width:38px;height:38px;font-size:19px">${PEOPLE[id].e}</div><div><b>${PEOPLE[id].n}</b><br><small>${PEOPLE[id].sub}${S.share[id]?' · 📍位置分享中':''}</small></div></div>`;
+ h+=S.msgs[id].map(m=>m.who==='sys'?`<div class="bub sys">${m.text}</div>`:`<div class="bub ${m.who}">${m.text}</div>`).join('');
+ if(typing)h+='<div class="typing"><i></i> <i></i> <i></i></div>';
+ scr.innerHTML=h;scr.scrollTop=scr.scrollHeight}
+function go(app,thread){S.app=app;S.thread=thread||null;save();render()}
+function render(){hud();danger(false);
+ if(S.app==='home')return homeV();if(S.app==='chat')return S.thread?openThread(S.thread):chatList();
+ if(S.app==='phone')return phoneV();if(S.app==='map')return mapV();if(S.app==='news')return newsV();
+ if(S.app==='cam')return camV();if(S.app==='breath')return breathV();if(S.app==='door')return doorV();
+ if(S.app==='scene')return sceneV(S.scene);if(S.app==='gallery')return galleryV();if(S.app==='trust')return trustV()}
+function homeV(){const un=Object.values(S.unread).reduce((a,b)=>a+b,0);
+ const apps=[['chat','💬','聊天','#2f9e5f',un],['phone','📞','電話','#3aa655',0],['map','🗺️','地圖 GPS','#2f5fd0',0],['news','📰','新聞','#8a4a2d',0],
+ ['cam','📹','監視器','#444c63',0],['breath','🧘','深呼吸','#5a4a8a',0],['door','🔢','門禁','#6b5a2d',0],['trust','🤝','信任 / 位置','#7a2d4a',0]];
+ scr.innerHTML=`<div style="text-align:center;margin-top:16px"><div style="font-size:40px;font-weight:200">${clock()}</div><small>12月16日 星期三 · 晴，9°C · 星海公寓</small></div>
+ <div class="grid">${apps.map(a=>`<div class="app" onclick="go('${a[0]}')"><b style="background:${a[3]}">${a[1]}</b>${a[2]}${a[4]?`<span class="badge">${a[4]}</span>`:''}</div>`).join('')}</div>
+ <div class="card" style="margin-top:26px"><b>第${['一','二','三'][S.chapter-1]||'終'}章</b> · ${['出門','便利商店','返家'][S.chapter-1]||''}<br><small>${S.objective}</small>
+ <div class="choices"><button class="primary" onclick="go('scene')">▶ 繼續劇情</button>
+ <button onclick="go('gallery')">🏆 結局圖鑑（${gallery().length}/6）</button></div></div>`}
+function chatList(){scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>聊天</b></div>`+
+ Object.keys(PEOPLE).filter(id=>S.msgs[id].length||id!=='lin').map(id=>{const last=S.msgs[id][S.msgs[id].length-1];
+ return`<div class="row" onclick="go('chat','${id}')"><div class="av" style="background:${PEOPLE[id].c}">${PEOPLE[id].e}</div>
+ <div class="grow"><b>${PEOPLE[id].n}</b>${S.share[id]?' 📍':''}<div class="prev">${last?last.text.replace(/<[^>]+>/g,''):'尚無訊息'}</div></div>
+ ${S.unread[id]?`<span class="unread">${S.unread[id]}</span>`:''}</div>`}).join('')}
+function openThread(id){S.unread[id]=0;drawMsgs();chatScript(id)}
+function newsV(){scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>新聞</b></div>
+ <div class="card"><small>城市快訊 · 23:12</small><h3>⚠️ 深夜連環襲擊案：本月第三起，警方籲勿夜行</h3>
+ <p>兇手多於深夜 11 點至凌晨 2 點在住宅區附近徘徊，慣用<b>水果刀</b>，瘦高、深色連帽外套。三起案件的被害者都住在<b>中山路 27 號「星海公寓」</b>。警方不排除兇手就住在附近，甚至大樓之內。</p>
+ <div class="clue">🔎 線索：兇手鎖定星海公寓住戶</div></div>
+ <div class="card"><small>生活 · 22:05</small><h3>星海公寓門禁系統更新</h3><p>管委會公告：大門密碼已更換，住戶請向管理員索取。舊密碼即日起失效。</p></div>
+ <div class="card"><small>天氣 · 23:40</small><h3>今夜低溫 9 度，凌晨有霧</h3><p>氣象局提醒，凌晨能見度將大幅降低，夜歸民眾請注意安全。</p></div>`;
+ clue('兇手鎖定星海公寓住戶')}
+function camV(){scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>大樓監視器</b></div>
+ <div class="art"><div class="big">📹</div><div class="cap">大廳 · 23:02 · REC ●</div></div>
+ <div class="card"><p>畫面中，黑帽男按下 12 樓電梯。他抬手時，<b>左手腕上有一道明顯的疤痕</b>。他轉頭看向鏡頭——這是清楚的證據畫面。</p>
+ ${S.flags.cam?'<div class="clue">✔ 已存證</div>':'<div class="choices"><button onclick="S.flags.cam=1;clue(\'監視器拍到黑帽男與左腕疤痕\');camV()">📸 截圖存證</button></div>'}</div>`}
+function trustV(){scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>信任 / 位置分享</b></div>
+ <div class="card">${Object.keys(S.trust).map(id=>`<div class="trust"><span>${PEOPLE[id].e} ${PEOPLE[id].n}</span><span class="hearts">${'♥'.repeat(S.trust[id])}${'♡'.repeat(5-S.trust[id])}</span></div>`).join('')}
+ <small>信任會影響誰願意在關鍵時刻救你。位置分享給對的人是保命符，給錯的人是催命符。</small></div>
+ <div class="card"><b>📍 位置分享狀態</b>${Object.keys(PEOPLE).map(id=>`<div class="trust"><span>${PEOPLE[id].n}</span><span>${S.share[id]?'分享中':'未分享'}</span></div>`).join('')}
+ <div class="choices"><button onclick="Object.keys(S.share).forEach(k=>S.share[k]=false);log('撤回了所有位置分享');toast('已撤回所有位置分享');hud();trustV()">撤回所有位置分享</button></div></div>`}
+function galleryV(){const g=gallery();scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>結局圖鑑 ${g.length}/6</b></div>
+ <div class="endgrid">${Object.keys(ENDINGS).map(k=>`<div class="endcard ${g.includes(k)?'':'locked'}"><b>${g.includes(k)?ENDINGS[k].t:'？？？'}</b><br><small>${g.includes(k)?ENDINGS[k].d:'尚未解鎖'}</small></div>`).join('')}</div>
+ <div class="choices"><button onclick="go('home')">‹ 回主畫面</button></div>`}
+function phoneV(){scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>電話</b></div>
+ ${[['ajie','阿杰'],['xiaoyu','小雨'],['mom','媽媽'],['wang','王伯'],['lin','林警官']].map(c=>`<div class="row" onclick="callTo('${c[0]}')"><div class="av" style="background:${PEOPLE[c[0]].c}">${PEOPLE[c[0]].e}</div><div class="grow"><b>${c[1]}</b><div class="prev">${PEOPLE[c[0]].sub}</div></div>📞</div>`).join('')}
+ <div class="choices"><button class="danger" onclick="call110()">🚨 撥打 110 報警${S.clues.length<3?'（線索不足，警方可能不受理）':''}</button></div>`}
+function callUI(name,emoji,bg,lines,cb){scr.innerHTML=`<div class="callui"><div class="av" style="background:${bg}">${emoji}</div><h2>${name}</h2><p class="mu" id="calltxt">撥號中…</p>
+ <div class="choices" style="max-width:280px;margin:26px auto"><button class="danger" style="text-align:center" onclick="go('phone')">📵 掛斷</button></div></div>`;
+ snd('ring');let i=0;const step=()=>{const e=$('#calltxt');if(!e)return;if(i<lines.length){e.innerHTML=lines[i++];setTimeout(step,1900)}else cb&&cb()};setTimeout(step,1300)}
+function callTo(id){tick(2);
+ if(id==='ajie')callUI('阿杰','🧑',PEOPLE.ajie.c,['「喂？你到哪了？」','「路上小心，我把客廳燈留著。有事就喊，我衝下去接你。」'],()=>{trust('ajie',1);S.flags.ajieReady=true;log('打電話給阿杰，他說會下樓接你');go('phone')});
+ else if(id==='xiaoyu')callUI('小雨','👧',PEOPLE.xiaoyu.c,S.flags.fakeXiaoyu?['……粗重的呼吸聲。','刀刃在磨石上摩擦的聲音。','小雨的聲線被壓得很低：「你……在哪裡呢？」']:['「喂？你怎麼還沒分享位置給我…」','「看到可疑的人就跑，別逞強！」'],()=>{if(S.flags.fakeXiaoyu){clue('「小雨」的來電有磨刀聲——手機在兇手手上');adj(-10,20);shake()}go('phone')});
+ else if(id==='mom')callUI('媽媽','👩',PEOPLE.mom.c,['（無人接聽）……嘟——嘟——'],()=>go('phone'));
+ else if(id==='wang')callUI('王伯','👴',PEOPLE.wang.c,['「喂？門禁密碼喔，我傳訊息給你了，你看一下。」','「大廳我守著，你回來先喊我一聲。」'],()=>{trust('wang',1);go('phone')});
+ else if(id==='lin')callUI('林警官','👮',PEOPLE.lin.c,S.flags.fakeSent?['「我在趕過去，保持聯絡，不要相信任何叫你出來的人——包括自稱是我的人。」']:['「派出所你好……夜間巡邏中，有事請打 110。」'],()=>{if(S.flags.fakeSent)clue('真林警官警告：不要相信叫你出來的人');go('phone')})}
+function call110(){tick(3);S.called110=true;
+ if(S.clues.length>=3){S.policeComing=true;callUI('110 報案服務台','🚨','#5a1d24',['接線員：110，請問發生什麼事？','你把線索全說了。對方沉默兩秒：「……特徵和監視器完全吻合。」','「已掌握你的定位，警方正趕往星海公寓。找安全的地方待著，別單獨回家。」'],()=>{log('報警成功，警方出動');obj('撐到警方抵達：回公寓門口或在超商等待');go('home')})}
+ else callUI('110 報案服務台','🚨','#5a1d24',['接線員：110，請問發生什麼事？','「……目前資訊不夠明確，我們會派員巡邏。若看到可疑人物請再回報。」'],()=>{log('報警但線索不足');toast('線索不足（需 3 條），警方只派巡邏');go('phone')})}
+const PTS={home:[70,300],park:[200,180],alley:[150,300],store:[330,90]};
+function mapV(){const canGo=S.flags.canMove;
+ scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>地圖 · GPS</b></div>
+ <svg viewBox="0 0 400 360"><rect width="400" height="360" fill="#0c1220"/>
+ ${[60,140,220,300].map(y=>`<line x1="0" y1="${y}" x2="400" y2="${y}" stroke="#22304f" stroke-width="14"/>`).join('')}
+ ${[70,170,270,350].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="360" stroke="#22304f" stroke-width="14"/>`).join('')}
+ <path d="M70 300 L200 180 L330 90" stroke="#3f7a4d" stroke-width="4" fill="none" stroke-dasharray="7 6"/>
+ <path d="M70 300 L150 300 L330 90" stroke="#7a3f3f" stroke-width="4" fill="none" stroke-dasharray="7 6"/>
+ <text x="52" y="332" fill="#cfd4e4" font-size="15">🏢 星海公寓</text>
+ <text x="178" y="168" fill="#9fd6a8" font-size="15">🌳 公園（遠・亮）</text>
+ <text x="128" y="332" fill="#e0a0a0" font-size="15">🌑 後巷（近・暗）</text>
+ <text x="292" y="72" fill="#cfd4e4" font-size="15">🏪 便利商店</text>
+ <circle id="gps" cx="${PTS[S.at][0]}" cy="${PTS[S.at][1]}" r="10" fill="#4a9eff" stroke="#fff" stroke-width="3"/></svg>
+ <p class="mu" id="gpsmsg">${canGo?'選擇路線出發。移動途中可以回頭看、環繞四周。':'目前沒有需要前往的地點。先推進劇情。'}</p>
+ ${canGo?`<div class="choices">
+ <button onclick="startMove('park')">🌳 公園路線（遠・亮，約 12 分鐘）</button>
+ <button onclick="startMove('alley')">🌑 後巷路線（近・暗，約 6 分鐘）</button>
+ <button onclick="lookBack()">👀 回頭看</button>
+ <button onclick="lookAround()">🔦 環繞四周</button></div>`:''}`}
+function lookBack(){tick(1);if(!S.flags.sawTail){S.flags.sawTail=true;adj(-8,14);shake();danger(true);toast('巷口的陰影裡，有個人影停住了。……他在看你。');clue('親眼目擊兇手尾隨');setTimeout(()=>danger(false),2600)}else toast('身後只有路燈和自己的影子。……應該吧。')}
+function lookAround(){tick(1);if(!S.flags.scratch){S.flags.scratch=true;toast('手電筒掃過牆面——一道新鮮的刮痕，像刀劃過的。');clue('牆上的新鮮刀痕')}else toast('街道安靜得不像話。便利商店的招牌在遠處亮著。')}
+function startMove(route){S.route=route;const from=S.at,to=S.flags.moveTo;const mid=route==='park'?PTS.park:PTS.alley;
+ const path=[PTS[from],mid,PTS[to]];let t=0;const dot=$('#gps'),msgEl=$('#gpsmsg');if(msgEl)msgEl.textContent='移動中… GPS 定位中';
+ log((S.chapter===2?'前往超商':'返家')+'走'+(route==='park'?'公園路線':'後巷路線'));
+ const seg=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);const total=seg(path[0],path[1])+seg(path[1],path[2]);
+ const iv=setInterval(()=>{t+=.016;const d=t*total;let p;
+  if(d<seg(path[0],path[1])){const k=d/seg(path[0],path[1]);p=[path[0][0]+(path[1][0]-path[0][0])*k,path[0][1]+(path[1][1]-path[0][1])*k]}
+  else{const k=Math.min(1,(d-seg(path[0],path[1]))/seg(path[1],path[2]));p=[path[1][0]+(path[2][0]-path[1][0])*k,path[1][1]+(path[2][1]-path[1][1])*k]}
+  if(dot){dot.setAttribute('cx',p[0]);dot.setAttribute('cy',p[1])}
+  if(t>=.5&&!S.flags.midEvent){S.flags.midEvent=true;clearInterval(iv);S.at=route;S.scene=S.chapter===2?'shadow':'chase';go('scene');return}
+  if(t>=1){clearInterval(iv);S.at=to;S.flags.canMove=false;S.flags.midEvent=false;tick(route==='park'?12:6);arrive()}},50)}
+function arrive(){save();if(S.chapter===2){S.scene='store';obj('進便利商店買宵夜')}else{S.scene='doorfront';obj('輸入門禁密碼回家')}go('scene')}
+function breathV(){scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>深呼吸</b></div>
+ <p class="mu">點中浮現的光點，調整呼吸。點中 6 個，冷靜回復，躲藏反應時間也會變長。</p>
+ <div id="breath"></div><p style="text-align:center" id="bcount">0 / 6</p>
+ <div class="choices"><button onclick="spawnDot()">開始</button></div>`;S._breath=0}
+function spawnDot(){const box=$('#breath');if(!box)return;box.querySelectorAll('.dot2').forEach(e=>e.remove());
+ if(S._breath>=6){adj(22,-16);snd('ok');toast('呼吸平穩下來了。冷靜 +22');go('home');return}
+ const d=document.createElement('div');d.className='dot2';
+ d.style.left=(8+Math.random()*76)+'%';d.style.top=(8+Math.random()*76)+'%';
+ d.onclick=()=>{S._breath++;tone(520+S._breath*60,.25,'sine',.05);$('#bcount').textContent=S._breath+' / 6';spawnDot()};
+ box.appendChild(d)}
+function doorV(){scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">‹</button><b>公寓門禁</b></div>
+ <div class="art"><div class="big">🏢</div><div class="cap">星海公寓 · 中山路 27 號</div></div>
+ <p style="text-align:center" class="mu">輸入四位數門禁密碼（提示在王伯的訊息裡）</p>
+ <div id="pinshow">${'●'.repeat(S.pin.length)}${'○'.repeat(4-S.pin.length)}</div>
+ <div class="pad">${[1,2,3,4,5,6,7,8,9,'C',0,'⌫'].map(k=>`<button onclick="pinKey('${k}')">${k}</button>`).join('')}</div>`}
+function pinKey(k){tone(700,.06,'sine',.04);
+ if(k==='C')S.pin='';else if(k==='⌫')S.pin=S.pin.slice(0,-1);else if(S.pin.length<4)S.pin+=k;
+ if(S.pin.length===4){if(S.pin==='2711'){S.pin='';snd('ok');finalHome();return}else{S.pinTry++;S.pin='';shake();adj(-6,12);
+  if(S.pinTry>=3){toast('密碼錯誤太多次——身後傳來腳步聲！');S.scene='doorChase';setTimeout(()=>go('scene'),900);return}
+  toast('密碼錯誤。身後的街道一片死寂……（'+S.pinTry+'/3）')}}
+ doorV()}
+function chatScript(id){const st=S.stage[id]||0;
+ if(id==='xiaoyu'&&st===0){S.stage.xiaoyu=1;themSay(id,'你出門了嗎？幫我帶宵夜啦 🥺 對了，分享位置給我，我才知道你到哪～',()=>{
+  ask(id,[{t:'好，分享位置給你',do:()=>{S.share.xiaoyu=true;trust('xiaoyu',1);log('分享位置給小雨');themSay(id,'收到！路上小心，到了跟我說。');hud();save()}},
+   {t:'自己去買啦',do:()=>{trust('xiaoyu',-1);log('拒絕分享位置給小雨');themSay(id,'小氣鬼 😤 那你自己小心，新聞說最近很可怕。')}}])})}
+ if(id==='ajie'&&st===0){S.stage.ajie=1;themSay(id,'欸你還沒睡喔，我餓了，你要不要下樓買宵夜，順便幫我帶東西',()=>{
+  ask(id,[{t:'好啊，我去巷口那間，你要什麼？',do:()=>themSay(id,'麥仔茶！謝啦。對了——新聞說連環殺人犯還沒抓到，你分享位置給我，我盯著你走。',()=>{
+    ask(id,[{t:'好，分享位置給你',do:()=>{S.share.ajie=true;trust('ajie',1);log('分享位置給阿杰');themSay(id,'好，我看著。走大路，別抄巷子。');hud();save()}},
+     {t:'不用啦，我很快回來',do:()=>{log('沒有分享位置給阿杰');themSay(id,'……行，那你到超商傳個訊息給我。')}}])})},
+   {t:'我自己去就好，不用等我',do:()=>themSay(id,'喔，好吧。門我先不鎖，你回來自己進來。')}])})}
+ if(id==='mom'&&st===0){S.stage.mom=1;themSay(id,'這麼晚了還沒睡？早點休息，明天還要上班',()=>{
+  ask(id,[{t:'知道啦，媽你也早點睡',do:()=>{trust('mom',1);log('回覆媽媽，讓她安心');themSay(id,'好，晚安。門窗記得鎖好。')}},
+   {t:'（已讀不回）',do:()=>{trust('mom',-1);log('已讀不回媽媽')}}])})}
+ if(id==='wang'&&st===0){S.stage.wang=1;themSay(id,'你出門了？大門密碼換了喔，新密碼是「大樓門牌號碼」加「我孫女的生日月份」。門牌你知道的，孫女上個月剛滿月，嘿嘿。',()=>{
+  ask(id,[{t:'謝謝王伯，我記下了',do:()=>{trust('wang',1);log('記下門禁密碼提示');themSay(id,'路上小心啊，最近不太平。')}}])})}
+ if(id==='stranger'&&st===0&&S.msgs.stranger.length){S.stage.stranger=1;
+  ask(id,[{t:'你是誰？',do:()=>themSay(id,'你今晚會出門嗎？',()=>{adj(-6,14);log('回覆了陌生號碼')})},
+   {t:'（不理會，封鎖）',do:()=>{log('沒有理會陌生號碼');msg(id,'sys','你封鎖了這個號碼。');drawMsgs()}}])}
+ if(id==='xiaoyu'&&S.flags.fakeStage===1){S.flags.fakeStage=2;save();
+  ask(id,[{t:'好，我分享位置給你',do:()=>{S.share.xiaoyu=true;S.flags.sharedFake=true;log('把位置分享給了「小雨」（假的）');themSay(id,'謝謝你 🙂 我馬上到。');adj(-5,15);hud();save()}},
+   {t:'等等——我們小時候養的狗叫什麼名字？',do:()=>{themSay(id,'……',()=>setTimeout(()=>themSay(id,'你問這個幹嘛，快傳位置啦',()=>{clue('「小雨」答不出只有真小雨知道的事');S.flags.knowFake=true;log('識破假小雨');adj(6,-6)}),900))}},
+   {t:'先關掉對她的位置分享',do:()=>{S.share.xiaoyu=false;log('撤回小雨的位置分享');msg(id,'sys','你撤回了位置分享。');drawMsgs();hud();save()}}])}
+ if(id==='lin'&&S.flags.fakeLinStage===1){S.flags.fakeLinStage=2;save();
+  ask(id,[{t:'好，我分享位置，現在出去找你',do:()=>{S.share.lin=true;log('相信了「林警官」，分享位置並準備出去');ending('FAKE')}},
+   {t:'不確定你是不是真警察，我先打 110 確認',do:()=>{clue('「林警官」催你出去——真警察不會這樣');S.flags.knowFakeLin=true;log('識破假警察');themSay(id,'……隨便你。');adj(8,-8)}},
+   {t:'再傳我就報警',do:()=>{log('拒絕假警察');themSay(id,'（對方已讀不回）')}}])}}
+function art(kind,cap){const figs={killer:'🧍',store:'🏪',home:'🏢',park:'🌳',alley:'🌑',door:'🚪',elevator:'🛗',mail:'📬',shelf:'🛒',phone:'📱',eye:'👁️'};
+ return`<div class="art"><div class="moon"></div><div class="lamp" style="left:12%"></div><div class="lamp" style="right:12%"></div><div class="ground"></div>
+ ${kind==='killer'?'<div class="fig" style="right:16%">🧍</div>':`<div class="big">${figs[kind]||'🌙'}</div>`}
+ <div class="cap">${cap||''}</div></div>`}
+const SCENES={
+ intro:{art:['home','第一章 · 出門'],text:()=>`📱 深夜 ${clock()}。你住在<b>星海公寓 12 樓</b>，肚子餓了，決定下樓去便利商店買宵夜。<br><br>出門前，先看看手機裡的訊息和新聞吧。每個決定、每則訊息、每個聯絡人——都可能改變你的結局。`,
+  choices:[{t:'📱 先看手機（聊天 / 新聞）',do:()=>{obj('看聊天與新聞，然後回主畫面「繼續劇情」出發');S.scene='corridor';go('home')}},
+   {t:'🚪 直接出門',do:()=>goScene('corridor')}]},
+ corridor:{art:['door','第一章 · 走廊'],text:()=>`你推開 1201 的門，感應燈一盞盞亮起。對面 <b>1203 空了三個月</b>，此刻門縫卻透出一線光。`,
+  choices:[{t:'👁️ 湊近看門縫',do:()=>goScene('doorslit')},
+   {t:'🛗 別管，去按電梯',do:()=>goScene('elevator')},
+   {t:'🔋 回房拿行動電源',do:()=>{S.flags.powerbank=true;S.battery=Math.min(100,S.battery+14);log('帶了行動電源');toast('行動電源 +14% 電量');hud();goScene('elevator')}}]},
+ doorslit:{art:['eye','1203 門縫'],text:()=>`門縫很窄，只看得到地上一道乾涸的拖痕。門把上黏著一小片黑色布料。你的心跳快了起來。`,
+  choices:[{t:'📸 拍下來存證',do:()=>{clue('1203 門縫的拖痕與黑布料');adj(-4,10);goScene('elevator')}},
+   {t:'🚶 裝沒看見，快步離開',do:()=>{adj(-2,8);goScene('elevator')}}]},
+ elevator:{art:['elevator','電梯'],text:()=>`你按下電梯。數字從 1 慢慢往上跳，每一層都像在倒數。電梯在 7 樓停了很久，門開了，空無一人。燈管閃爍，鏡子裡你身後彷彿站著一個人……回頭，什麼也沒有。`,
+  choices:[{t:'🛗 進電梯下樓',do:()=>{adj(-5,10);goScene('lobby')}},
+   {t:'🪜 改走樓梯',do:()=>goScene('stairs')}]},
+ stairs:{art:['door','樓梯間'],text:()=>`樓梯間回聲很大。三樓轉角的牆上，有人用指甲刻了一個「7」。你加快腳步。`,
+  choices:[{t:'⬇️ 繼續往下',do:()=>{adj(-3,8);goScene('lobby')}}]},
+ lobby:{art:['mail','第二章 · 大廳'],text:()=>`大廳的燈壞了一半。管理室亮著，王伯卻不在位置上，只留一杯冷掉的茶。<b>1203 的信箱被人撬開了。</b>`,
+  choices:[{t:'📬 查看 1203 信箱',do:()=>goScene('mailbox')},
+   {t:'🔔 按鈴叫王伯',do:()=>goScene('wangLobby')},
+   {t:'🚪 推門出去',do:()=>goScene('outside')}]},
+ mailbox:{art:['mail','1203 信箱'],text:()=>`信箱裡只有一張超商收據：「<b>膠帶、塑膠手套、水果刀</b>」，時間是今晚 23:15。……他就在附近。`,
+  choices:[{t:'🧾 收進口袋',do:()=>{clue('1203 信箱裡的超商收據（膠帶/手套/水果刀）');adj(-6,14);goScene('wangLobby')}}]},
+ wangLobby:{art:['home','大廳'],text:()=>`王伯拖著腿從後面走出來，臉色蒼白：「我剛才在後面……聽到有人在 1203 走動。」`,
+  choices:[{t:'🙏 請王伯留守大廳，有事通知你',do:()=>{trust('wang',1);S.flags.wangGuard=true;log('請王伯留守大廳');goScene('outside')}},
+   {t:'😰 你也小心，我先出去了',do:()=>goScene('outside')}]},
+ outside:{art:['killer','星海公寓門口'],text:()=>`你推開玻璃門，夜風撲面。你沒有發現，對街暗處有一雙眼睛，已經盯了你很久。<br><br>打開<b>地圖</b>，選擇去便利商店的路線。`,
+  choices:[{t:'🗺️ 打開地圖出發',do:()=>{S.chapter=2;S.flags.canMove=true;S.flags.moveTo='store';S.flags.midEvent=false;obj('前往便利商店（公園遠・亮 / 後巷近・暗）');go('map')}}]},
+ shadow:{art:['killer','移動途中'],text:()=>`路燈閃了一下。你眼角瞥見——對街的騎樓下，有個瘦高的人影，<b>一動也不動地站著</b>。你停下腳步，他也沒有動。`,
+  choices:[{t:'🏃 快步走進便利商店的燈光下',do:()=>{adj(-6,14);resumeMove()}},
+   {t:'👀 站著跟他對望',do:()=>{adj(-10,20);shake();toast('他緩緩地——歪了歪頭。然後退進黑暗裡。');resumeMove()}},
+   {t:'📱 站著打電話求救',do:()=>{adj(-8,18);toast('電話還沒接通，腳步聲先靠近了——你拔腿就跑！');resumeMove()}}]},
+ store:{art:['store','第三章 · 便利商店'],text:()=>`自動門叮咚一聲。店員不在櫃台。冷藏櫃的玻璃映出一個戴黑帽的身影——<b>他就在貨架後面！</b>`,
+  choices:[{t:'🛒 屏息躲進零食貨架間',do:()=>hideScene('shelf')},
+   {t:'🚶 裝作沒看見，走向櫃台',do:()=>goScene('counter')},
+   {t:'🏃 轉身衝出去',do:()=>{adj(-8,16);goScene('warehouse')}}]},
+ counter:{art:['store','櫃台'],text:()=>`櫃台後，店員倒在血泊中；POS 螢幕還亮著。櫃台下露出一根球棒。黑帽男在冷藏櫃另一側，還沒發現你。`,
+  choices:[{t:'🧾 查看 POS 紀錄',do:()=>goScene('pos')},
+   {t:'🏏 拿球棒防身',do:()=>{S.flags.weapon='球棒';log('拿了球棒防身');goScene('pos')}},
+   {t:'🛒 躲進貨架間',do:()=>hideScene('shelf')}]},
+ pos:{art:['phone','POS 紀錄'],text:()=>`POS 紀錄還原了他的行蹤：他買下膠帶與手套、向店員打聽「<b>星海公寓 12 樓怎麼走</b>」，店員按下報警鍵，通話被切斷。<br><br>他也在打聽你住的樓層。你必須回公寓——王伯還在大廳。`,
+  choices:[{t:'📦 躲進倉庫喘口氣（訊號滿格）',do:()=>{clue('POS 紀錄：兇手打聽星海公寓 12 樓');goScene('warehouse')}}]},
+ warehouse:{art:['store','超商倉庫'],text:()=>`倉庫堆滿紙箱，這裡訊號滿格。你可以聯絡別人、研究線索，或準備離開。<br><small class="mu">（建議：先看聊天——好像有新訊息。線索夠了就打 110。）</small>`,
+  choices:[{t:'📱 看手機訊息',do:()=>{fakeMessages();go('home')}},
+   {t:'🚨 打 110 報警',do:()=>call110()},
+   {t:'🗺️ 出發回公寓',do:()=>goScene('returnStart')}]},
+ returnStart:{art:['killer','第三章 · 返家'],text:()=>`你深吸一口氣，推開超商的門。街道比來時更安靜。打開<b>地圖</b>，選擇回家的路線。`,
+  choices:[{t:'🗺️ 打開地圖回家',do:()=>{S.chapter=3;S.flags.canMove=true;S.flags.moveTo='home';S.flags.midEvent=false;S.at='store';obj('回家：公園（遠・亮）或後巷（近・暗）');go('map')}}]},
+ chase:{art:['killer','返家途中'],text:()=>`身後的腳步聲突然加速——<b>他追上來了！</b>刀刃在路燈下閃了一下。`,
+  choices:[{t:'🚗 躲到停放的車輛後面，屏住呼吸',do:()=>hideScene('car')},
+   {t:'🚪 衝向大門，邊跑邊喊管理員',do:()=>{if(S.flags.wangGuard||S.trust.wang>=3){toast('管理室的燈亮了！王伯探出頭來，追趕的腳步聲戛然而止。');log('王伯的出現嚇退了兇手');resumeMove()}else{adj(-10,20);toast('大廳一片漆黑，沒人回應——你只能繼續跑！');resumeMove()}}},
+   {t:'🔧 抓起牆邊的鐵管防身',do:()=>{S.flags.weapon='鐵管';log('抓起鐵管防身');adj(6,10);resumeMove()}},
+   {t:'🌑 繼續往巷子深處跑',do:()=>ending('DEAD','巷子是死路。你轉身時，他已經站在你面前。')}]},
+ doorfront:{art:['home','星海公寓門口'],text:()=>`到公寓門口了。大門緊閉，門禁面板亮著微光。身後的街道，一片死寂。<br><br>打開<b>門禁</b> App，輸入四位數密碼。提示在王伯的訊息裡。`,
+  choices:[{t:'🔢 輸入門禁密碼',do:()=>go('door')},
+   {t:'📱 先看手機',do:()=>go('home')}]},
+ doorChase:{art:['killer','大門前'],text:()=>`密碼錯誤的蜂鳴聲在夜裡格外刺耳。腳步聲從巷口逼近——<b>他來了！</b>`,
+  choices:[{t:'🏃 繞到側門躲藏',do:()=>hideScene('side')},
+   {t:'📞 大喊並打給阿杰',do:()=>{if(S.trust.ajie>=3||S.share.ajie)ending('FRIEND');else{toast('阿杰沒接……');hideScene('side')}}}]},
+ hideFail:{art:['killer','被發現了'],text:()=>`你的呼吸聲出賣了你。貨架被推倒，黑帽男站在你面前，左手腕的疤痕清晰可見。`,
+  choices:[{t:'🔧 揮舞武器反擊',cond:()=>!!S.flags.weapon,do:()=>{if(S.calm>=55)ending('HERO');else ending('DEAD','你揮空了。他抓住你的手腕——')}},
+   {t:'🏃 推開他衝出去',do:()=>{if(S.calm>=70){adj(-15,20);toast('你撞開他衝出超商，心臟快跳出來了！');goScene('returnStart')}else ending('DEAD','你僵在原地。他緩緩舉起水果刀。')}}]}
 };
-let curThread=null;
-function renderThreads(){
- $("threadList").innerHTML=Object.keys(THREADS).map(k=>{const t=THREADS[k];
-  return '<div class="thread'+(t.unread?" unread":"")+'" data-thread="'+k+'"><div class="avatar" style="background:'+t.color+'">'+t.avatar+
-  '</div><div><div class="nm">'+t.name+'</div><div class="pv">'+(t.preview||"")+'</div></div><span class="dot"></span></div>';}).join("");
- document.querySelectorAll("[data-thread]").forEach(el=>el.onclick=()=>openThread(el.dataset.thread));
-}
-function openThread(k){curThread=k;THREADS[k].unread=false;$("threadTitle").textContent=THREADS[k].name;
- drawMsgs();show("thread");const c=pendingChoices[k];if(c)drawChoices(c);}
-function drawMsgs(){const t=THREADS[curThread];
- $("msgBox").innerHTML=t.msgs.map(m=>'<div class="msg '+m[0]+'">'+m[1]+"</div>").join("")+'<div style="clear:both"></div>';
- $("msgBox").scrollTop=1e6;}
-function pushMsg(k,who,text){THREADS[k].msgs.push([who,text]);
- if(who==="them")THREADS[k].preview=text.replace(/\n/g," ");
- if(curThread===k&&$("scr-thread").classList.contains("active"))drawMsgs();}
-function themSay(k,text,delay=900){return new Promise(res=>{
- if(curThread===k&&$("scr-thread").classList.contains("active")){
-  const d=document.createElement("div");d.className="typing";d.innerHTML="<i></i><i></i><i></i>";
-  $("msgBox").appendChild(d);$("msgBox").scrollTop=1e6;
-  setTimeout(()=>{d.remove();pushMsg(k,"them",text);beep(990,.07);res();},delay);
- }else{setTimeout(()=>{pushMsg(k,"them",text);THREADS[k].unread=true;unread.chat=(unread.chat||0)+1;
-   toast("💬 "+THREADS[k].name,text.slice(0,42));res();},delay);}
-});}
-const pendingChoices={};
-function ask(k,options){return new Promise(res=>{
- pendingChoices[k]=options.map(o=>({label:o[0],fn:()=>{delete pendingChoices[k];
-   pushMsg(k,"me",o[0]);S.choicesLog.push(o[0]);tick(1);res(o[1]);}}));
- if(curThread===k)drawChoices(pendingChoices[k]);
- else{THREADS[k].unread=true;unread.chat=(unread.chat||0)+1;toast("💬 "+THREADS[k].name,"有新的訊息需要你回覆");}
-});}
-function drawChoices(list){$("choices").innerHTML="";
- list.forEach(o=>{const b=document.createElement("button");b.className="choice";b.textContent=o.label;
-  b.onclick=()=>{$("choices").innerHTML="";beep(760,.06);o.fn();};$("choices").appendChild(b);});}
-function clearChoices(){$("choices").innerHTML="";}
-/* ---------- news / contacts ---------- */
-function renderNews(){
- $("newsBox").innerHTML=
- '<div class="newsCard"><div class="src">城市快訊 · 23:12</div><h3>⚠️ 深夜連環襲擊案：本月第三起，警方籲勿夜行</h3>'+
- '警方表示，兇手多於深夜 11 點至凌晨 2 點在住宅區附近徘徊，慣用<b>水果刀</b>，身形瘦高、穿深色連帽外套。'+
- '值得注意的是，三起案件的被害者都住在<b>同一棟大樓——中山路 27 號「星河大廈」</b>。警方不排除兇手就住在附近，甚至大樓之內。'+
- '<br><span class="clueTag">🔎 線索：兇手鎖定星河大廈住戶</span></div>'+
- '<div class="newsCard"><div class="src">天氣 · 23:40</div><h3>今夜低溫 9 度，凌晨有霧</h3>氣象局提醒，凌晨能見度將大幅降低，夜歸民眾請注意安全。</div>'+
- '<div class="newsCard"><div class="src">生活 · 22:05</div><h3>星河大廈門禁系統更新</h3>管委會公告：大門密碼已更換，住戶請向管理員索取。舊密碼即日起失效。</div>';
- addClue("news","兇手鎖定星河大廈住戶");
-}
-function renderContacts(){
- const canPolice=S.clues.size>=3;
- $("contactList").innerHTML=
- contactRow("🧑","阿哲（室友）","在家等你","callZhe",true)+
- contactRow("👩","媽媽","應該睡了","callMom",true)+
- contactRow("👴","管理員 陳伯","大樓櫃檯","callMgr",true)+
- contactRow("🚓","110 報警","線索 "+S.clues.size+"/4"+(canPolice?"，可以報案了":"，線索不足警方不會受理"),"callPolice",canPolice);
- document.querySelectorAll("[data-call]").forEach(b=>b.onclick=()=>window[b.dataset.call]());
-}
-function contactRow(av,nm,sub,fn,en){return '<div class="contact"><div class="avatar" style="background:#23232f">'+av+
- '</div><div><div style="font-weight:700">'+nm+'</div><div style="color:#9a9aa8;font-size:13px">'+sub+
- '</div></div><button data-call="'+fn+'" '+(en?"":"disabled")+">撥打</button></div>";}
-async function callZhe(){toast("📞 阿哲","「喂？你到哪了？路上小心，我把客廳燈留著。」");calm(8);tick(2);}
-async function callMom(){toast("📞 媽媽","（無人接聽）……嘟——嘟——");calm(-3);tick(1);}
-async function callMgr(){toast("📞 陳伯","「喂？門禁密碼喔，我傳訊息給你了，你看一下。」");tick(1);}
-async function callPolice(){S.flags.calledPolice=true;tense(-10);calm(10);tick(3);
- toast("🚓 110","你把線索全告訴了警方。對方沉默了兩秒：「……你說的特徵，和監視器拍到的完全吻合。我們派巡邏車過去，你先找安全的地方待著，別回家。」");
- objective("警方已出動。想辦法活著撐到他們抵達——<b>回公寓</b>或在<b>便利商店</b>等待。");}
-</script>
-
-<script>
-"use strict";
-/* ---------- map & movement ---------- */
-function setDot(x,y){pos=[x,y];
- $("gpsDot").setAttribute("cx",x);$("gpsDot").setAttribute("cy",y);
- $("gpsPulse").setAttribute("cx",x);$("gpsPulse").setAttribute("cy",y);}
-function routePoints(from,to,via){return [PLACES[from],...(via||[]),PLACES[to]];}
-function pathLen(pts){let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return L;}
-function pointAt(pts,t){const total=pathLen(pts);let d=t*total;
- for(let i=1;i<pts.length;i++){const seg=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
-  if(d<=seg){const r=seg?d/seg:0;return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*r,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*r];}
-  d-=seg;}return pts[pts.length-1];}
-function renderMapPanel(){
- const info=$("mapInfo"),btns=$("mapBtns");btns.innerHTML="";
- if(S.moving){info.innerHTML="🚶 移動中… <b>"+S.segment.label+"</b><br>隨時可以觀察周圍。";
-  btns.appendChild(mkBtn("👀 回頭看",lookBack));
-  btns.appendChild(mkBtn("🔦 環繞四周",lookAround));
-  return;}
- const dests=destinations();
- info.innerHTML=dests.length?"選擇目的地，GPS 將開始導航。":"目前沒有需要前往的地點。先看看聊天或新聞。";
- dests.forEach(d=>btns.appendChild(mkBtn(d.label,()=>startMove(d),true)));
-}
-function mkBtn(label,fn,primary){const b=document.createElement("button");
- b.className="btn"+(primary?" primary":"");b.textContent=label;b.onclick=fn;return b;}
-function destinations(){
- if(S.stage===3)return[{from:"home",to:"store",label:"🏪 去便利商店買宵夜",name:"便利商店"}];
- if(S.stage===5)return[
-  {from:"store",to:"park",via:[[60,200]],label:"🌳 走大路經公園回家（較遠）",name:"公園",route:"main"},
-  {from:"store",to:"alley",label:"🌑 抄巷子近路回家（較快）",name:"巷子",route:"alley"}];
- if(S.stage===6)return[{from:S.flags.at||"park",to:"home",via:S.flags.at==="park"?[[60,200]]:[],label:"🏢 回星河大廈",name:"公寓"}];
- return[];}
-function startMove(d){S.moving=true;S.progress=0;S.segment=d;S.eventFired={};
- const pts=routePoints(d.from,d.to,d.via);S.segment.pts=pts;
- $("routeLine").setAttribute("d","M"+pts.map(p=>p.join(" ")).join(" L"));
- show("map");renderMapPanel();beep(880,.1);
- const total=pathLen(pts);let last=performance.now();
- S.moveTimer=setInterval(()=>{const now=performance.now();const dt=(now-last)/1000;last=now;
-  if(S.paused)return;
-  S.progress+=dt*26/total;tick(0);S.battery=Math.max(0,S.battery-dt*0.12);renderStats();
-  const p=pointAt(pts,Math.min(1,S.progress));setDot(p[0],p[1]);
-  $("distFill").style.width=(Math.min(1,S.progress)*100)+"%";
-  $("mapInfo").innerHTML="🚶 前往<b>"+d.name+"</b>… 剩餘約 "+Math.max(0,Math.round((1-S.progress)*420))+" 公尺";
-  checkMoveEvents();
-  if(S.progress>=1){clearInterval(S.moveTimer);S.moving=false;$("distFill").style.width="0%";
-   $("routeLine").setAttribute("d","");arrive(d);}
- },90);}
-function checkMoveEvents(){
- const seg=S.segment,p=S.progress;
- const fire=(key,at,fn)=>{if(p>=at&&!S.eventFired[key]){S.eventFired[key]=1;fn();}};
- if(seg.to==="store")fire("shadow",.55,()=>{S.paused=true;shadowEvent();});
- if(seg.route==="alley")fire("alleyDanger",.5,()=>{S.paused=true;dangerEvent("alley");});
- if(seg.route==="main")fire("call",.45,()=>{S.paused=true;incomingCall();});
- if(seg.to==="home"&&S.stage===6)fire("final",.62,()=>{S.paused=true;dangerEvent("final");});
-}
-function lookBack(){tick(1);
- if(S.segment&&S.segment.route==="alley"&&S.progress>.3&&!S.flags.sawKiller){
-  S.flags.sawKiller=true;tense(15);shake();beep(220,.3,"sawtooth",.05);
-  toast("👀 回頭看","巷口的陰影裡，有個人影停住了。……他在看你。");
-  addClue("saw","親眼目擊兇手尾隨");
- }else{calm(2);toast("👀 回頭看","身後只有路燈和自己的影子。……應該吧。");}}
-function lookAround(){tick(1);S.battery=Math.max(0,S.battery-1);renderStats();
- if(S.flags.sawKiller){tense(8);toast("🔦 環繞四周","手電筒掃過牆面——有一道新鮮的刮痕，像是刀劃過的。");}
- else{calm(3);toast("🔦 環繞四周","街道安靜得不像話。便利商店的招牌在遠處亮著。");}}
-/* ---------- scene / hide ---------- */
-function scene(html,choices,timerSec,onTimeout){
- show("scene");$("sceneText").innerHTML=html;
- const box=$("choicesScene");box.innerHTML="";
- let timer=null;
- const wrap=$("hideTimerWrap"),bar=$("hideTimer");
- if(timerSec){wrap.style.display="block";bar.style.width="100%";
-  const t0=performance.now();
-  timer=setInterval(()=>{const left=1-(performance.now()-t0)/(timerSec*1000);
-   bar.style.width=Math.max(0,left*100)+"%";
-   if(left<=0){clearInterval(timer);wrap.style.display="none";onTimeout&&onTimeout();}},50);
- }else wrap.style.display="none";
- choices.forEach(c=>{const b=document.createElement("button");b.className="choice";b.textContent=c[0];
-  b.onclick=()=>{if(timer)clearInterval(timer);wrap.style.display="none";beep(760,.06);c[1]();};
-  box.appendChild(b);});
-}
-function hideSeconds(){return 4+S.calm/25;} /* calm 100 -> 8s, calm 0 -> 4s */
-function shadowEvent(){
- tense(12);shake();
- scene("路燈閃了一下。<br>你眼角瞥見——對街的騎樓下，有個瘦高的人影，<b>一動也不動地站著</b>。<br>你停下腳步，他也沒有動。",
- [["🏃 快步走進便利商店的燈光下",()=>{calm(5);S.paused=false;show("map");renderMapPanel();
-    toast("🏪","你加快腳步。人影沒有跟上來。……大概。");}],
-  ["👀 站著跟他對望",()=>{tense(18);calm(-10);glitch();
-    scene("你盯著他。他緩緩地——<b>歪了歪頭</b>。<br>然後退進了黑暗裡。<br><br>你的心臟狂跳。快走。",
-     [["🏃 快步離開",()=>{S.paused=false;show("map");renderMapPanel();}]]);}]]);
-}
-function dangerEvent(kind){
- tense(25);shake();glitch();beep(160,.5,"sawtooth",.08);
- const intro=kind==="alley"
-  ?"巷子深處傳來金屬刮牆的聲音。<br><b>他從轉角走出來了。</b>深色連帽外套，手裡的水果刀反射著路燈的光。<br>「……找到了。」"
-  :"公寓大門就在眼前——<br>身後傳來急促的腳步聲。<b>他追上來了！</b>水果刀已經舉起。";
- const good=kind==="alley"?"🚗 躲到停放的車輛後面，屏住呼吸":"🚪 衝向大門，邊跑邊喊管理員";
- const bad1=kind==="alley"?"🌑 繼續往巷子深處跑":"🌳 轉身跑向公園";
- const bad2="📱 站著打電話求救";
- scene(intro,[
-  [good,()=>{tense(10);calm(-8);
-    scene(kind==="alley"
-      ?"你蹲在車後，聽見他的腳步聲在巷口停了幾秒……<br>然後慢慢遠去。你等了整整一分鐘才敢站起來。<br>地上有一片<b>刀套的碎片</b>，上面沾著油漆。"
-      :"你邊跑邊喊，管理室的燈亮了！陳伯探出頭來，追趕的腳步聲在巷口戛然而止。<br>他消失在黑暗中。",
-     [["繼續前進",()=>{if(kind==="alley")addClue("sheath","兇手遺落的刀套碎片（沾油漆）");
-        S.paused=false;show("map");renderMapPanel();}]]);}],
-  [bad1,()=>caught(kind==="alley"?"巷子是死路。你轉身時，他已經站在你面前。":"公園太暗了。你被樹根絆倒，抬頭時只看見刀光。")],
-  [bad2,()=>caught("電話還沒接通，冰冷的感覺先抵達了你的背後。")],
- ],hideSeconds(),()=>caught("你僵在原地，動彈不得。他一步一步走近……"));
-}
-function caught(text){
- S.moving=false;if(S.moveTimer)clearInterval(S.moveTimer);
- glitch();shake();beep(90,.9,"sawtooth",.09);
- setTimeout(()=>ending("bad",text),900);
-}
-/* ---------- incoming call ---------- */
-function incomingCall(){
- show("call");beep(1046,.25);setTimeout(()=>beep(1046,.25),350);
- $("btnAccept").onclick=()=>{tick(2);tense(15);calm(-8);
-  toast("📞 未知來電","接通了。只有呼吸聲。……還有，遠處便利商店的門鈴聲——和你身邊聽見的一模一樣。他就在附近。");
-  addClue("call","兇手來電時背景有便利商店門鈴聲");
-  S.paused=false;show("map");renderMapPanel();};
- $("btnDecline").onclick=()=>{tick(1);tense(6);
-  toast("📞 未知來電","你掛斷了。三十秒後，一則訊息傳來：「為什麼不接？」");
-  pushMsg("stranger","them","為什麼不接？");THREADS.stranger.unread=true;unread.chat=(unread.chat||0)+1;
-  S.paused=false;show("map");renderMapPanel();};
-}
-/* ---------- arrival / story stages ---------- */
-async function arrive(d){tick(4);
- if(d.to==="store"){S.stage=4;storeScene();}
- else if(d.to==="park"||d.to==="alley"){S.flags.at=d.to;S.stage=6;
-  objective("快到家了。打開<b>地圖</b>，回星河大廈。");
-  toast("📍 "+d.name,"你喘著氣停下腳步。公寓就在前面那條街。");show("home");}
- else if(d.to==="home"){S.stage=7;doorScene();}
-}
-async function storeScene(){
- show("home");objective("在便利商店裡稍作停留。看看<b>聊天</b>，也可以玩<b>小遊戲</b>平復心情。準備好就從地圖回家。");
- toast("🏪 便利商店","店員打了個哈欠。監視器畫面在櫃檯後方閃爍——你多看了一眼。");
- setTimeout(()=>{addClue("cctv","監視器拍到連帽男子在星河大廈對街徘徊");
-  pushMsg("manager","them","你出門了？大門密碼換了喔，新密碼是「大樓門牌號碼」加「我孫女的生日月份」。門牌你知道的，孫女上個月剛滿月，嘿嘿。");
-  THREADS.manager.unread=true;unread.chat=(unread.chat||0)+1;
-  toast("💬 管理員 陳伯","傳來了門禁密碼的提示。");},2500);
- await themSay("zhe","你到便利商店了？幫我帶一瓶麥仔茶，謝啦",3500);
- const c=await ask("zhe",[["好，順便問你——你有看到新聞嗎？",1],["（已讀不回，先買東西）",2]]);
- if(c===1){await themSay("zhe","連環殺人犯那個？怕什麼，我們大樓有管理員欸",1200);
-  await themSay("zhe","……等等，新聞說被害者都住我們這棟？？你回來路上小心一點，我去大廳等你",1600);
-  S.flags.zheWarned=true;calm(6);}
- S.stage=5;objective("買好了。打開<b>地圖</b>，選擇回家的路線。");
- toast("🎯 新目標","選擇回家路線：大路經公園，或抄巷子近路。");
-}
-function doorScene(){
- show("home");
- if(S.flags.calledPolice&&S.clues.size>=3){return realEnd();}
- objective("到公寓門口了。打開<b>門禁</b>App，輸入四位數密碼。提示在陳伯的訊息裡。");
- toast("🏢 星河大廈","大門緊閉。門禁面板亮著微光。身後的街道，一片死寂。");
-}
-/* ---------- keypad ---------- */
-const PIN="2711"; /* 門牌 27 號 + 孫女生日月份 11 月（上個月滿月） */
-(function buildKeypad(){
- const kp=$("keypad");
- [1,2,3,4,5,6,7,8,9,"C",0,"⌫"].forEach(k=>{const b=document.createElement("button");
-  b.className="key";b.textContent=k;b.onclick=()=>pinKey(k);kp.appendChild(b);});
-})();
-function pinKey(k){beep(900,.05);
- if(k==="C")S.pin="";else if(k==="⌫")S.pin=S.pin.slice(0,-1);
- else if(S.pin.length<4)S.pin+=k;
- document.querySelectorAll("#pinDots i").forEach((d,i)=>d.classList.toggle("on",i<S.pin.length));
- if(S.pin.length===4){
-  if(S.pin===PIN){beep(1568,.25);setTimeout(()=>normalEnd(),500);}
-  else{S.pinTries++;S.pin="";tense(12);shake();beep(200,.3,"sawtooth",.06);
-   document.querySelectorAll("#pinDots i").forEach(d=>d.classList.remove("on"));
-   $("pinMsg").textContent="密碼錯誤（第 "+S.pinTries+" 次）。身後好像有聲音……";
-   if(S.pinTries>=3){S.pinTries=0;
-    scene("第三次錯誤的提示音在夜裡格外刺耳。<br>然後你聽見了——<b>金屬刮牆的聲音</b>，從轉角傳來。<br>他來了。",
-     [["🚪 躲進管理室旁的陰影，等他走過",()=>{tense(10);
-        scene("他站在大門前，盯著門禁面板看了很久……<br>然後轉身離開。你的腿軟得幾乎站不住。<br>冷靜下來，再想一次密碼。",
-         [["重新輸入密碼",()=>{show("keypad");}]]);}],
-      ["🏃 轉身逃跑",()=>caught("你跑不過他。從來都跑不過。")]],
-     hideSeconds(),()=>caught("你還在發抖，他已經站在你身後了。"));
-   }}
- }
-}
-/* ---------- minigame ---------- */
-$("btnStartGame").onclick=()=>{
- S.gameHits=0;$("gameScore").textContent="0 / 6";spawnTarget();};
-function spawnTarget(){
- const box=$("gameBox");box.innerHTML="";
- if(S.gameHits>=6){calm(25);tense(-15);S.battery=Math.min(100,S.battery+6);renderStats();
-  box.innerHTML='<div style="display:flex;height:100%;align-items:center;justify-content:center;font-size:18px">🧘 呼吸平穩下來了（冷靜 +25）</div>';
-  beep(1318,.3);return;}
- const t=document.createElement("button");t.id="target";t.textContent="✦";
- t.style.left=(Math.random()*78+4)+"%";t.style.top=(Math.random()*76+4)+"%";
- t.onclick=()=>{S.gameHits++;$("gameScore").textContent=S.gameHits+" / 6";beep(880+S.gameHits*90,.1);spawnTarget();};
- box.appendChild(t);
- setTimeout(()=>{if(t.parentNode&&S.gameHits<6)spawnTarget();},1600);
-}
-/* ---------- endings ---------- */
-function summary(){
- const f=S.flags;const lines=[];
- lines.push(f.toldFriend?"你告訴了阿哲你的行蹤":"你沒有告訴任何人你的行蹤");
- lines.push(f.trustedStranger?"你回覆了陌生號碼的訊息":"你沒有理會陌生號碼");
- lines.push("收集線索 "+S.clues.size+"/4"+(f.calledPolice?"，並報了警":"，沒有報警"));
- lines.push("剩餘電量 "+Math.round(S.battery)+"%");
- return lines.join("\n");}
-function ending(kind,text){
- show("end");
- if(kind==="bad"){$("endEmoji").textContent="🔪";$("endTitle").textContent="BAD END";
-  $("endTitle").style.color="#f87171";
-  $("endBody").textContent=text+"\n\n隔天的新聞標題：「星河大廈連環襲擊案，第四名被害者出現。」\n你的手機在巷口被找到，螢幕還亮著。";}
- $("endSummary").textContent=summary();
-}
-function normalEnd(){
- if(S.flags.calledPolice&&S.clues.size>=3)return realEnd();
- show("end");$("endEmoji").textContent="🏠";$("endTitle").textContent="NORMAL END";
- $("endTitle").style.color="#7dd3fc";
- $("endBody").textContent="門鎖「喀」地一聲打開。你衝進大廳，背靠著門滑坐在地上，大口喘氣。\n\n"+
-  (S.flags.zheWarned?"阿哲從電梯裡衝出來：「你沒事吧？！」\n":"電梯門開了，是睡眼惺忪的阿哲：「你買個宵夜買到天亮喔？」\n")+
-  "\n你活下來了。但那個人還在外面，盯著這棟大樓。\n——也許，收集更多線索、報警，會有不一樣的結局。";
- $("endSummary").textContent=summary();beep(1046,.4);
-}
-function realEnd(){
- show("end");$("endEmoji").textContent="🚓";$("endTitle").textContent="REAL END";
- $("endTitle").style.color="#f5c86b";
- $("endBody").textContent="警笛聲劃破夜空。\n\n他從轉角衝出來時，兩輛巡邏車的車燈同時亮起——你提供的線索：鎖定星河大廈的作案模式、監視器畫面、來電背景的門鈴聲，讓警方早已埋伏在附近。\n\n他丟下水果刀，舉起雙手。\n\n隔天新聞：「連環襲擊案兇手落網，關鍵線索來自一名夜歸住戶的手機。」\n\n你終於可以安心睡覺了。";
- $("endSummary").textContent=summary();beep(1318,.5);setTimeout(()=>beep(1568,.5),250);
-}
-/* ---------- intro story ---------- */
-async function intro(){
- $("stats").style.display="flex";renderStats();
- objective("先看<b>聊天</b>和<b>新聞</b>，了解今晚發生了什麼。");
- $("homeHint").innerHTML="📱 深夜 23:47。你肚子餓了，決定下樓去便利商店買宵夜。<br>出門前，先看看手機裡的訊息吧。";
- pushMsg("zhe","them","欸你還沒睡喔");
- pushMsg("zhe","them","我餓了，你要不要下樓買宵夜，順便幫我帶東西");
- pushMsg("mom","them","這麼晚了還沒睡？早點休息，明天還要上班");
- pushMsg("stranger","them","你今晚會出門嗎？");
- THREADS.zhe.unread=THREADS.mom.unread=THREADS.stranger.unread=true;unread.chat=3;
- toast("💬 聊天","你有 3 則未讀訊息");
- const c1=await ask("zhe",[["好啊，我去巷口那間便利商店，你要什麼？",1],["我自己去就好，不用等我",2]]);
- S.flags.toldFriend=(c1===1);
- if(c1===1)await themSay("zhe","麥仔茶！謝啦，路上小心",1100);
- else await themSay("zhe","喔，好吧，那我先睡了",1100);
- const c2=await ask("mom",[["好啦，我馬上睡（其實正要出門）",1],["媽，我下樓買個宵夜就回來",2]]);
- if(c2===2){await themSay("mom","這麼晚？！新聞說最近有壞人，你給我小心一點，到家傳訊息給我",1400);calm(5);}
- else await themSay("mom","嗯，晚安",900);
- const c3=await ask("stranger",[["你是誰？",1],["（封鎖，不理會）",2]]);
- S.flags.trustedStranger=(c3===1);
- if(c3===1){await themSay("stranger","一個關心你的人。",1500);
-  await themSay("stranger","星河大廈的住戶，今晚最好不要出門。",1700);
-  tense(15);glitch();
-  const c4=await ask("stranger",[["你怎麼知道我住哪？！",1],["（立刻封鎖）",2]]);
-  if(c4===1){await themSay("stranger","我一直都知道。",1600);tense(12);
-   addClue("stranger","陌生人知道你住星河大廈");}
- }
- S.stage=3;objective("準備出門。打開<b>地圖</b>，前往便利商店。");
- toast("🎯 新目標","打開地圖，前往便利商店買宵夜。");
-}
-$("scr-lock").onclick=()=>{beep(880,.12);show("home");renderHome();intro();};
-renderStats();
-</script>
-
-</body>
-</html>
+function goScene(id){S.scene=id;S.app='scene';tick(2);save();sceneV(id)}
+function resumeMove(){S.at=S.flags.moveTo;S.flags.canMove=false;S.flags.midEvent=false;arrive()}
+function sceneV(id){const sc=SCENES[id];if(!sc){go('home');return}S.scene=id;danger(id==='chase'||id==='doorChase'||id==='hideFail');
+ const list=sc.choices.filter(c=>!c.cond||c.cond());
+ scr.innerHTML=art(sc.art[0],sc.art[1])+`<p>${sc.text()}</p><div class="choices">`+
+ list.map((c,i)=>`<button data-i="${i}">${c.t}</button>`).join('')+'</div>';
+ scr.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>{snd('step');list[+b.dataset.i].do()});
+ scr.scrollTop=0;save()}
+function hideScene(kind){S.app='scene';danger(true);const secs=Math.max(4,Math.round(4+S.calm/14));
+ const spots={shelf:['貨架間','你縮進貨架間。腳步聲、刀尖刮過貨架的聲音，越來越近……屏住呼吸，選一個時機移動！'],
+  car:['車輛後方','你蹲在車後，聽見他的腳步聲在巷口停了幾秒……等他走遠再動！'],
+  side:['側門陰影','你貼在側門的陰影裡。他在大門前徘徊，鑰匙串叮噹作響……']};
+ const s=spots[kind]||spots.shelf;let done=false;
+ scr.innerHTML=art('killer',s[0])+`<p>${s[1]}</p><div id="tbar"><div id="tfill"></div></div>
+ <div class="choices"><button id="h1">😶 屏息不動，等他走遠</button><button id="h2">🏃 趁現在衝出去</button></div>`;
+ const fill=$('#tfill');const t0=Date.now();
+ const iv=setInterval(()=>{const k=1-(Date.now()-t0)/(secs*1000);if(fill)fill.style.width=Math.max(0,k*100)+'%';
+  if(k<=0&&!done){done=true;clearInterval(iv);danger(false);ending('DEAD','你僵在原地太久。他緩緩轉頭——那張臉，和監視器畫面一模一樣。')}},50);
+ const finish=ok=>{if(done)return;done=true;clearInterval(iv);danger(false);
+  if(ok){adj(-6,10);toast('他從你身邊經過。你瞥見他左手腕的疤痕，以及口袋裡露出的鑰匙，吊牌寫著「1203」。');clue('兇手持有 1203 的鑰匙');
+   if(kind==='shelf')goScene('warehouse');else if(kind==='side')goScene('doorfront');else resumeMove()}
+  else goScene('hideFail')};
+ $('#h1').onclick=()=>finish(true);
+ $('#h2').onclick=()=>finish(S.calm>=65)}
+function fakeMessages(){if(S.flags.fakeSent)return;S.flags.fakeSent=true;S.flags.fakeXiaoyu=true;S.flags.fakeStage=1;
+ themSay('xiaoyu','我躲在超商後面，快幫我！分享位置給我，我才知道你在哪',()=>{
+  setTimeout(()=>{S.flags.fakeLinStage=1;
+   themSay('lin','我是林警官，已派車前往超商。你先出來到門口，把位置分享給我，我接你上車。')},2600)});
+ obj('分辨真假：誰在騙你分享位置？')}
+function finalHome(){danger(false);
+ if(S.policeComing)return ending('REAL');
+ if((S.trust.ajie>=4||(S.share.ajie&&S.trust.ajie>=3))&&S.flags.ajieReady)return ending('FRIEND');
+ return ending('HOME')}
+function summary(){const rows=[...S.log];rows.push('收集線索 '+S.clues.length+'/8');rows.push(S.called110?(S.policeComing?'報警成功，警方出動':'報警但線索不足'):'沒有報警');
+ rows.push('剩餘電量 '+S.battery+'%');return rows.map(r=>'· '+r).join('<br>')}
+function ending(tag,extra){if(S.over)return;S.over=true;danger(false);ambient(false);shake();
+ const g=gallery();if(!g.includes(tag)){g.push(tag);try{localStorage.setItem(GAL,JSON.stringify(g))}catch(e){}}
+ try{localStorage.removeItem(SAVE)}catch(e){}
+ const texts={
+  DEAD:(extra||'你沒能躲過他。')+'<br><br>隔天的新聞標題：「星海公寓連環襲擊案，第四名被害者出現。」你的手機在巷口被找到，螢幕還亮著。',
+  FAKE:'你照著「林警官」的指示走出超商，把位置分享給他。門口沒有警車——只有一個戴黑帽的人，左手腕有道疤。<br><br>真警察不會叫你自己走出來。',
+  HOME:'門鎖「喀」地一聲打開。你衝進大廳，背靠著門滑坐在地上，大口喘氣。電梯門開了，是睡眼惺忪的阿杰：「你買個宵夜買到天亮喔？」<br><br>你活下來了。但那個人還在外面，盯著這棟大樓。——也許，收集更多線索、報警，會有不一樣的結局。',
+  FRIEND:'你大喊的同時，阿杰從大廳衝了出來，手裡還拿著掃把：「離他遠點！」黑帽男愣了一下，轉身消失在巷口。'+(S.share.ajie?'他一直看著你的位置分享，所以來得這麼快。':'')+'<br><br>你們報了警，整夜沒睡。有些朋友，是真的會為你衝進夜裡。',
+  HERO:'你揮起'+(S.flags.weapon||'武器')+'，正中他的手腕。水果刀掉在地上，你撲上去壓住他，大喊王伯報警。'+(S.flags.wangGuard?'王伯早就守在大廳，警報聲劃破夜空。':'')+'<br><br>你一直壓著他，直到警察趕來。你不再只是受害者。',
+  REAL:'警笛劃破夜空。你拍下的證據、準確的定位與盟友的警報，讓警方在他踏進 12 樓前就包圍了大樓。黑帽男被壓制在地，水果刀掉落，左手腕的疤痕與監視器完全吻合；1203 裡搜出了所有受害者的物品。連環殺人案就此告破。'+(S.trust.mom>=4?'<br><br>媽媽傳來：「平安就好。」':'')};
+ snd(ENDINGS[tag].good?'ok':'scare');
+ const e=$('#end');e.style.display='block';
+ e.innerHTML=`<h2 style="color:${ENDINGS[tag].good?'#6be28a':'#e23b4a'}">${ENDINGS[tag].t}</h2>
+ <p>${texts[tag]}</p><div class="card"><b>你的選擇</b><br><small>${summary()}</small></div>
+ <p class="mu">結局收集：${g.length}/6</p>
+ ${tag==='REAL'?'':'<small class="mu">提示：留意哪些聯絡人不對勁、別隨便分享位置；收集線索、報警、拿武器、經營信任，結局會完全不同。</small>'}
+ <div class="choices"><button class="primary" style="text-align:center" onclick="restart()">重新開始</button>
+ <button style="text-align:center" onclick="document.getElementById('end').style.display='none';S.over=false;go('gallery')">🏆 結局圖鑑</button></div>`}
+function restart(){document.getElementById('end').style.display='none';startGame()}
+function seedChats(){msg('stranger','t','你今晚會出門嗎？');S.unread={xiaoyu:1,ajie:1,mom:1,wang:1,stranger:1}}
+function startGame(){S=fresh();seedChats();$('#lock').style.display='none';$('#end').style.display='none';ambient(true);
+ obj('先看聊天和新聞，然後出發');S.app='scene';S.scene='intro';hud();sceneV('intro');save()}
+function continueGame(){const s=loadSave();if(!s)return startGame();S=Object.assign(fresh(),s);$('#lock').style.display='none';ambient(true);render()}
+function lockV(){const has=!!loadSave();const l=$('#lock');l.style.display='flex';
+ l.innerHTML=`<div class="mu">12月16日 星期三 · 晴，9°C</div><div style="font-size:52px;font-weight:200">${S?clock():'23:47'}</div>
+ <h1>夜 歸</h1><div class="mu" style="letter-spacing:6px">未 讀</div>
+ <p class="sub">深夜，你只是出門買個宵夜。<br>但這座城市今晚，不太對勁。<br>每個決定、每則訊息、每個聯絡人——<br>都可能改變你的結局。<br><small>⚠ 含恐怖內容 · 建議戴耳機 · 6 種結局</small></p>
+ <div class="btns">${has?'<button class="primary" onclick="continueGame()">▶ 繼續遊戲（讀取存檔）</button>':''}
+ <button class="${has?'':'primary'}" onclick="startGame()">${has?'重新開始新遊戲':'開始遊戲'}</button>
+ <button onclick="document.getElementById('lock').style.display='none';go('gallery')">🏆 結局圖鑑（${gallery().length}/6）</button></div>`}
+S=fresh();seedChats();hud();lockV();
+document.addEventListener('pointerdown',()=>audio(),{once:true});
+</script></body></html>
