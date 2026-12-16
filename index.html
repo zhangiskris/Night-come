@@ -217,6 +217,27 @@ h2{margin:8px 0}h3{margin:6px 0}small,.mu{color:var(--mu)}
 .wpgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .wpgrid button{height:104px;border-radius:18px;border:2.5px solid transparent;position:relative;color:#fff;font-size:12.5px;display:flex;align-items:flex-end;padding:10px;text-shadow:0 1px 5px #000}
 .wpgrid button.sel{border-color:var(--bl)}
+
+.walkwrap{position:relative}
+.minimap{position:absolute;top:10px;right:10px;width:104px;background:#0b0f1acc;border:1px solid #ffffff2a;border-radius:14px;padding:6px;backdrop-filter:blur(8px);z-index:3}
+.minimap svg{width:100%;display:block}
+.walkhud{position:absolute;left:10px;bottom:34px;right:124px;z-index:3;background:#00000066;border:1px solid #ffffff22;border-radius:14px;padding:8px 11px;backdrop-filter:blur(8px);font-size:12.5px}
+.walkbar{height:6px;background:#ffffff24;border-radius:3px;overflow:hidden;margin-top:6px}
+.walkbar i{display:block;height:100%;background:linear-gradient(90deg,#30d158,#ffd60a);width:0%}
+.lookhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4}
+.lookhint span{background:#00000088;border:1px solid #ffffff33;padding:8px 16px;border-radius:20px;font-size:13.5px;backdrop-filter:blur(6px)}
+.art .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#000000aa 100%);z-index:2}
+.shadowpass{position:absolute;top:0;bottom:0;width:46%;left:-50%;background:linear-gradient(90deg,transparent,#000000d9 45%,#000000d9 55%,transparent);filter:blur(6px);z-index:2;pointer-events:none;transition:none}
+.qte{background:#12141bcc;border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:2px}
+#ecg{width:100%;height:74px;display:block;background:#050a08;border-radius:12px;border:1px solid #1d3a2a}
+.qtemeters{display:flex;gap:10px;margin-top:10px;font-size:12px;color:var(--mu)}
+.qtemeters>div{flex:1}
+.mbar{height:8px;background:#ffffff1c;border-radius:4px;overflow:hidden;margin-top:4px}
+.mbar i{display:block;height:100%;width:100%;transition:width .12s linear}
+#holdbtn{touch-action:none;-webkit-user-select:none;user-select:none;padding:20px;font-size:17px;font-weight:700;border-radius:18px}
+#holdbtn.holding{background:#30d15833;border-color:#30d158;color:#a7f3c9;transform:scale(.985)}
+#holdbtn.green{box-shadow:0 0 0 3px #30d15888,0 0 26px #30d15866}
+.qtestat{text-align:center;font-size:14px;min-height:22px;margin-top:8px}
 </style>
 </style></head>
 <body>
@@ -253,6 +274,28 @@ function snd(k){if(k==='pop')tone(880,.09,'sine',.05,1320);else if(k==='send')to
 function ambient(on){const a=audio();if(!a)return;if(on&&!amb){amb=a.createOscillator();const v=a.createGain();amb.type='sine';amb.frequency.value=52;v.gain.value=.016;amb.connect(v).connect(a.destination);amb.start()}else if(!on&&amb){try{amb.stop()}catch(e){}amb=null}}
 function heartbeat(on){clearInterval(heartT);heartT=null;if(on){const beat=()=>{tone(58,.13,'sine',.16,40);setTimeout(()=>tone(52,.11,'sine',.11,38),190)};beat();heartT=setInterval(beat,820)}}
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+window.NWFX={walk:0,walkDist:0,yawOff:0,behind:0,freeLook:0,sceneOverride:null,shadowPass:0};
+let noiseBuf=null,ambSceneT=null,ambOsc=null;
+function noise(dur,freq,g){const a=audio();if(!a)return;if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const src=a.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||500;
+ const v=a.createGain();v.gain.setValueAtTime(g||.08,a.currentTime);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+dur);
+ src.connect(f).connect(v).connect(a.destination);src.start();src.stop(a.currentTime+dur)}
+function footstep(vol){noise(.13,320,vol||.10);tone(72,.09,'triangle',(vol||.10)*.7,48)}
+function siren(){const a=audio();if(!a)return;const o=a.createOscillator(),v=a.createGain();o.type='triangle';
+ v.gain.setValueAtTime(.0001,a.currentTime);v.gain.exponentialRampToValueAtTime(.035,a.currentTime+1.2);
+ v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+7);
+ for(let i=0;i<6;i++){o.frequency.setValueAtTime(650,a.currentTime+i*1.15);o.frequency.linearRampToValueAtTime(960,a.currentTime+i*1.15+.55);o.frequency.linearRampToValueAtTime(650,a.currentTime+i*1.15+1.1)}
+ o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+7.2)}
+function ambientScene(kind){clearInterval(ambSceneT);ambSceneT=null;
+ if(ambOsc){try{ambOsc.stop()}catch(e){}ambOsc=null}
+ const a=audio();if(!a||!kind)return;
+ if(kind==='store'||kind==='warehouse'||kind==='corridor'||kind==='elevator'){ambOsc=a.createOscillator();const v=a.createGain();
+  ambOsc.type='sine';ambOsc.frequency.value=kind==='store'?118:96;v.gain.value=.012;ambOsc.connect(v).connect(a.destination);ambOsc.start()}
+ if(kind==='park'){const chirp=()=>{for(let i=0;i<3;i++)setTimeout(()=>tone(4300+Math.random()*500,.05,'sine',.012),i*90)};
+  chirp();ambSceneT=setInterval(()=>{if(Math.random()<.8)chirp()},1400)}
+ if(kind==='alley'){const drip=()=>{tone(880,.16,'sine',.03,340);setTimeout(()=>tone(660,.12,'sine',.018,300),260)};
+  ambSceneT=setInterval(()=>{if(Math.random()<.65)drip()},2300)}
+ if(kind==='street'||kind==='home'){ambSceneT=setInterval(()=>{if(Math.random()<.5)noise(1.6,240,.018)},3000)}}
 let S;
 function fresh(){return{chapter:1,scene:'intro',app:'home',thread:null,calm:60,tense:20,clues:[],battery:86,mins:23*60+47,
  trust:{xiaoyu:2,ajie:2,mom:3,wang:1,lin:0},share:{},flags:{},log:[],objective:'先看聊天和新聞，了解今晚發生了什麼。',
@@ -384,7 +427,7 @@ function render(){ensureCC();hud();danger(false);
  if(S.app==='home')return homeV();if(S.app==='chat')return S.thread?openThread(S.thread):chatList();
  if(S.app==='phone')return phoneV();if(S.app==='map')return mapV();if(S.app==='news')return newsV();
  if(S.app==='cam')return camV();if(S.app==='breath')return breathV();if(S.app==='door')return doorV();
- if(S.app==='scene')return sceneV(S.scene);if(S.app==='gallery')return galleryV();if(S.app==='trust')return trustV();
+ if(S.app==='walk')return walkV();if(S.app==='scene')return sceneV(S.scene);if(S.app==='gallery')return galleryV();if(S.app==='trust')return trustV();
  if(S.app==='dummy')return dummyV(S.thread)}
 const APPS=[
  ['chat','msg','訊息','linear-gradient(160deg,#5be584,#12a53c)'],
@@ -533,7 +576,7 @@ function callTo(id){tick(2);
  else if(id==='wang')callUI('王伯','',PEOPLE.wang.c,['「喂？門禁密碼喔，我傳訊息給你了，你看一下。」','「大廳我守著，你回來先喊我一聲。」'],()=>{trust('wang',1);go('phone')});
  else if(id==='lin')callUI('林警官','',PEOPLE.lin.c,S.flags.fakeSent?['「我在趕過去，保持聯絡，不要相信任何叫你出來的人——包括自稱是我的人。」']:['「派出所你好……夜間巡邏中，有事請打 110。」'],()=>{if(S.flags.fakeSent)clue('真林警官警告：不要相信叫你出來的人');go('phone')})}
 function call110(){tick(3);S.called110=true;
- if(S.clues.length>=3){S.policeComing=true;callUI('110 報案服務台','','#5a1d24',['接線員：110，請問發生什麼事？','你把線索全說了。對方沉默兩秒：「……特徵和監視器完全吻合。」','「已掌握你的定位，警方正趕往星海公寓。找安全的地方待著，別單獨回家。」'],()=>{log('報警成功，警方出動');obj('撐到警方抵達：回公寓門口或在超商等待');go('home')})}
+ if(S.clues.length>=3){S.policeComing=true;callUI('110 報案服務台','','#5a1d24',['接線員：110，請問發生什麼事？','你把線索全說了。對方沉默兩秒：「……特徵和監視器完全吻合。」','「已掌握你的定位，警方正趕往星海公寓。找安全的地方待著，別單獨回家。」'],()=>{log('報警成功，警方出動');setTimeout(siren,2500);obj('撐到警方抵達：回公寓門口或在超商等待');go('home')})}
  else callUI('110 報案服務台','','#5a1d24',['接線員：110，請問發生什麼事？','「……目前資訊不夠明確，我們會派員巡邏。若看到可疑人物請再回報。」'],()=>{log('報警但線索不足');toast('線索不足（需 3 條），警方只派巡邏');go('phone')})}
 const PTS={home:[70,300],park:[200,180],alley:[150,300],store:[330,90]};
 function mapV(){ensureCC();const canGo=S.flags.canMove;const p=PTS[S.at];
@@ -570,20 +613,96 @@ function mapV(){ensureCC();const canGo=S.flags.canMove;const p=PTS[S.at];
  <button class="btn" onclick="startMove('alley')">${ic('moon')} 後巷路線（近・暗，約 6 分鐘）</button>
  <button class="btn" onclick="lookBack()">${ic('eye')} 回頭看</button>
  <button class="btn" onclick="lookAround()">${ic('flash')} 環繞四周</button></div>`:''}`}
-function startMove(route){S.route=route;const from=S.at,to=S.flags.moveTo;const mid=route==='park'?PTS.park:PTS.alley;
- const path=[PTS[from],mid,PTS[to]];let t=0;const dot=$('#gpsg'),msgEl=$('#gpsmsg');
- if(msgEl)msgEl.textContent='移動中… GPS 定位中';
- log((S.chapter===2?'前往超商':'返家')+'走'+(route==='park'?'公園路線':'後巷路線'));
- const seg=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);const total=seg(path[0],path[1])+seg(path[1],path[2]);
- const iv=setInterval(()=>{t+=.016;const d=t*total;let p;
-  if(d<seg(path[0],path[1])){const k=d/seg(path[0],path[1]);p=[path[0][0]+(path[1][0]-path[0][0])*k,path[0][1]+(path[1][1]-path[0][1])*k]}
-  else{const k=Math.min(1,(d-seg(path[0],path[1]))/seg(path[1],path[2]));p=[path[1][0]+(path[2][0]-path[1][0])*k,path[1][1]+(path[2][1]-path[1][1])*k]}
-  if(dot)dot.setAttribute('transform',`translate(${p[0]},${p[1]})`);
-  if(t>=.5&&!S.flags.midEvent){S.flags.midEvent=true;clearInterval(iv);S.at=route;S.scene=S.chapter===2?'shadow':'chase';go('scene');return}
-  if(t>=1){clearInterval(iv);S.at=to;S.flags.canMove=false;S.flags.midEvent=false;tick(route==='park'?12:6);arrive()}},50)}
-function lookBack(){tick(1);if(!S.flags.sawTail){S.flags.sawTail=true;adj(-8,14);shake();danger(true);toast('<b>回頭看</b><br>巷口的陰影裡，有個人影停住了。……他在看你。','eye','linear-gradient(140deg,#5a6478,#2b3040)');clue('親眼目擊兇手尾隨');setTimeout(()=>danger(false),2600)}else toast('身後只有路燈和自己的影子。……應該吧。')}
-function lookAround(){tick(1);if(!S.flags.scratch){S.flags.scratch=true;toast('<b>環繞四周</b><br>手電筒掃過牆面——一道新鮮的刮痕，像刀劃過的。','flash','linear-gradient(140deg,#ffd60a,#b8860b)');clue('牆上的新鮮刀痕')}else toast('街道安靜得不像話。便利商店的招牌在遠處亮著。')}
-function arrive(){save();if(S.chapter===2){S.scene='store';obj('進便利商店買宵夜')}else{S.scene='doorfront';obj('輸入門禁密碼回家')}go('scene')}
+let WALK=null;
+function startMove(route){S.route=route;S.at=route;
+ WALK={route,prog:0,dur:route==='park'?17000:12000,paused:false,speed:1,lastStep:0,cdBack:0,cdAround:0};
+ S.flags.walkProg=0;log((S.chapter===2?'前往超商':'返家')+'走'+(route==='park'?'公園路線':'後巷路線'));
+ S.app='walk';save();walkV()}
+function walkV(){ensureCC();
+ if(!WALK)WALK={route:S.route||'park',prog:S.flags.walkProg||0,dur:(S.route==='alley'?12000:17000),paused:false,speed:1,lastStep:0,cdBack:0,cdAround:0};
+ const route=WALK.route,park=route==='park';
+ NWFX.sceneOverride=park?'park':'alley';NWFX.walk=1;NWFX.yawOff=0;NWFX.behind=0;
+ ambientScene(park?'park':'alley');
+ const dest=S.flags.moveTo==='store'?'便利商店':'星海公寓';
+ scr.innerHTML=`<div class="walkwrap">${art(park?'park':'alley',park?'公園路線 · 夜':'後巷路線 · 夜')}
+ <div class="minimap"><svg viewBox="0 0 100 84"><rect width="100" height="84" fill="#101623"/>
+ <path d="M14 72 L50 40 L86 16" stroke="#30d158" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity="${park?1:.25}"/>
+ <path d="M14 72 L42 72 L86 16" stroke="#ff5b68" stroke-width="3" fill="none" stroke-dasharray="5 4" opacity="${park?.25:1}"/>
+ <circle cx="14" cy="72" r="4" fill="#0a84ff"/><circle cx="86" cy="16" r="4" fill="#ff9f0a"/>
+ <circle id="walkdot" r="5" fill="#fff" stroke="#0a84ff" stroke-width="3" cx="14" cy="72"/></svg>
+ <div style="font-size:10px;color:#9aa3b5;text-align:center">GPS · ${dest}</div></div>
+ <div class="walkhud"><span id="walkstat">${park?'蟲鳴裡，你沿著公園小徑往前走。':'水滴聲在巷子裡回響，你貼著牆走。'}拖曳畫面可以環顧。</span>
+ <div class="walkbar"><i id="walkfill"></i></div>
+ <div style="display:flex;justify-content:space-between;margin-top:4px"><span>距離 <b id="walkdist">0</b> m</span><span>還剩 <b id="walkleft">${park?420:260}</b> m</span></div></div>
+ <div class="lookhint" id="lookhint" style="display:none"><span></span></div></div>
+ <div class="choices">
+ <button class="btn" id="btnback">${ic('eye')} 回頭看</button>
+ <button class="btn" id="btnaround">${ic('search')} 環顧四周（拖曳視角）</button>
+ <button class="btn" id="btnspeed">${ic('run')} 加快腳步</button></div>`;
+ $('#btnback').onclick=lookBack;$('#btnaround').onclick=lookAround;
+ $('#btnspeed').onclick=e=>{WALK.speed=WALK.speed>1?1:1.9;e.currentTarget.innerHTML=ic('run')+(WALK.speed>1?' 放慢腳步':' 加快腳步');vib(30)};
+ clearInterval(WALK.iv);
+ let last=Date.now();
+ WALK.iv=setInterval(()=>{if(!document.querySelector('#walkfill')){clearInterval(WALK.iv);return}
+  const now=Date.now(),dt=now-last;last=now;
+  if(WALK.paused||document.hidden)return;
+  WALK.prog=Math.min(1,WALK.prog+dt*WALK.speed/WALK.dur);
+  S.flags.walkProg=WALK.prog;
+  NWFX.walkDist=WALK.prog*(park?13:11);
+  if(now-WALK.lastStep>560/WALK.speed){WALK.lastStep=now;footstep(park?.07:.11);vib(8)}
+  const total=park?420:260;
+  const f=$('#walkfill');if(f)f.style.width=(WALK.prog*100)+'%';
+  const dEl=$('#walkdist'),lEl=$('#walkleft');
+  if(dEl)dEl.textContent=Math.round(WALK.prog*total);if(lEl)lEl.textContent=Math.round((1-WALK.prog)*total);
+  const dot=$('#walkdot');
+  if(dot){const p=WALK.prog;let x,y;
+   if(park){x=14+(86-14)*p;y=72+(16-72)*p-Math.sin(p*Math.PI)*14}
+   else if(p<.4){x=14+(42-14)*(p/.4);y=72}else{x=42+(86-42)*((p-.4)/.6);y=72+(16-72)*((p-.4)/.6)}
+   dot.setAttribute('cx',x);dot.setAttribute('cy',y)}
+  if(WALK.prog>=.5&&!S.flags.midEvent){S.flags.midEvent=true;WALK.paused=true;clearInterval(WALK.iv);
+   NWFX.walk=0;ambientScene(null);S.scene=S.chapter===2?'shadow':'chase';S.app='scene';save();sceneV(S.scene);return}
+  if(WALK.prog>=1){clearInterval(WALK.iv);NWFX.walk=0;NWFX.sceneOverride=null;ambientScene(null);
+   S.at=S.flags.moveTo;S.flags.canMove=false;S.flags.midEvent=false;S.flags.walkProg=0;WALK=null;
+   tick(park?12:6);arrive()}
+ },50)}
+function walkHint(t,ms){const h=$('#lookhint');if(!h)return;h.querySelector('span').textContent=t;h.style.display='flex';
+ clearTimeout(h._t);h._t=setTimeout(()=>h.style.display='none',ms||2200)}
+function lookBack(){if(!WALK){toast('先選擇路線出發，移動途中才能回頭看。');return}if(WALK.paused)return;
+ const now=Date.now();if(now<WALK.cdBack){toast('你才剛回頭看過。心臟還在狂跳。');return}
+ WALK.cdBack=now+5000;WALK.paused=true;tick(1);vib(40);
+ const stat=$('#walkstat');if(stat)stat.textContent='你停下腳步，緩緩回頭——';
+ const t0=Date.now();
+ const anim=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/750);
+  NWFX.yawOff=Math.PI*(k*k*(3-2*k));if(k>=1)clearInterval(anim)},16);
+ setTimeout(()=>{let seen=0;
+  if(!S.flags.sawTail&&WALK.prog>.22)seen=2;
+  else if(S.chapter===3&&Math.random()<.65)seen=1;
+  else if(Math.random()<.3)seen=1;
+  NWFX.behind=seen;
+  if(seen===2){S.flags.sawTail=true;adj(-8,14);shake();danger(true);vib([80,50,120]);
+   toast('<b>回頭看</b><br>巷口的陰影裡，有個人影停住了。……他在看你。','eye','linear-gradient(140deg,#5a6478,#2b3040)');
+   clue('親眼目擊兇手尾隨');walkHint('他就在你身後。',2400)}
+  else if(seen===1){adj(-3,8);vib(60);walkHint('遠處……好像有個影子？',2400);
+   if(stat)stat.textContent='路燈下，遠遠地有個影子一閃而過。'}
+  else{walkHint('身後只有路燈和自己的影子。……應該吧。',2400);
+   if(stat)stat.textContent='身後空無一人。你鬆了口氣，繼續走。'}
+  setTimeout(()=>{const t1=Date.now();
+   const back=setInterval(()=>{const k=Math.min(1,(Date.now()-t1)/650);
+    NWFX.yawOff=Math.PI*(1-k*k*(3-2*k));if(k>=1){clearInterval(back);NWFX.yawOff=0;NWFX.behind=0;
+     danger(false);if(WALK)WALK.paused=false}},16)},1700);
+ },820)}
+function lookAround(){if(!WALK){toast('先選擇路線出發，移動途中才能環顧四周。');return}if(WALK.paused)return;
+ const now=Date.now();if(now<WALK.cdAround){toast('你剛才才環顧過四周。');return}
+ WALK.cdAround=now+6000;tick(1);NWFX.freeLook=1;
+ walkHint('拖曳畫面，仔細看每個角落…',3200);vib(30);
+ const stat=$('#walkstat');if(stat)stat.textContent='你放慢腳步，掃視四周的陰影。';
+ setTimeout(()=>{NWFX.freeLook=0;
+  if(!S.flags.scratch){S.flags.scratch=true;
+   toast('<b>環顧四周</b><br>牆面上——一道新鮮的刮痕，像刀劃過的，還泛著金屬光。','flash','linear-gradient(140deg,#ffd60a,#b8860b)');
+   clue('牆上的新鮮刀痕');vib([50,40,50])}
+  else if(stat)stat.textContent=WALK.route==='park'?'樹影搖晃，長椅上空無一人。便利商店的招牌在遠處亮著。':'冷氣機滴著水，巷子深處一片漆黑。';
+ },3400)}
+function arrive(){save();if(S.chapter===2){S.scene='store';obj('進便利商店買宵夜')}else{S.scene='doorfront';obj('輸入門禁密碼回家')}S.app='scene';go('scene')}
 function breathV(){scr.innerHTML=`<div class="hd"><button class="back" onclick="go('home')">${ic('chevL')}</button><b style="font-size:17px">深呼吸</b></div>
  <p class="mu" style="font-size:13.5px">跟著光圈的節奏呼吸，點中浮現的光點。點中 6 個，冷靜回復，躲藏反應時間也會變長。</p>
  <div id="breath"><div class="ring"></div><div class="ring ring2"></div></div>
@@ -704,7 +823,7 @@ function art(kind,cap){ensureCC();let inner='';
  const dangerKind=kind==='killer'||kind==='eye';
  mount3D();
  return `<div class="art${dangerKind?' dng':''}"><svg class="scene" viewBox="0 0 400 260">${inner}</svg><canvas class="gl3d" data-kind="${kind}"></canvas>
- ${S.cc.fl?'<div class="cone"></div>':''}${dangerKind?'<div class="vf"><i></i><i></i><i></i><i></i></div>':''}
+ <div class="vig"></div>${S.cc.fl?'<div class="cone"></div>':''}${dangerKind?'<div class="vf"><i></i><i></i><i></i><i></i></div>':''}
  <div class="cap"><span>${cap||''}</span>${dangerKind?`<span class="rec"><i></i>REC ${clock()}</span>`:''}</div></div>`}
 const SCENES={
  intro:{art:['home','第一章 · 出門'],text:()=>` 深夜 ${clock()}。你住在<b>星海公寓 12 樓</b>，肚子餓了，決定下樓去便利商店買宵夜。<br><br>出門前，先看看手機裡的訊息和新聞吧。每個決定、每則訊息、每個聯絡人——都可能改變你的結局。`,
@@ -769,9 +888,11 @@ const SCENES={
    {t:' 推開他衝出去',do:()=>{if(S.calm>=70){adj(-15,20);toast('你撞開他衝出超商，心臟快跳出來了！');goScene('returnStart')}else ending('DEAD','你僵在原地。他緩緩舉起水果刀。')}}]}
 };
 function goScene(id){S.scene=id;S.app='scene';tick(2);save();sceneV(id)}
-function resumeMove(){S.at=S.flags.moveTo;S.flags.canMove=false;S.flags.midEvent=false;arrive()}
+function resumeMove(){if(WALK&&WALK.prog<1){WALK.paused=false;S.app='walk';save();walkV();return}
+ S.at=S.flags.moveTo;S.flags.canMove=false;S.flags.midEvent=false;arrive()}
 let typeTimer=null;
 function sceneV(id){const sc=SCENES[id];if(!sc){go('home');return}S.scene=id;
+ ambientScene({store:'store',counter:'store',pos:'store',warehouse:'warehouse',corridor:'corridor',elevator:'elevator',stairs:'corridor',outside:'street',returnStart:'street',shadow:'street',chase:'street',doorfront:'street',doorChase:'street'}[id]||null);
  danger(id==='chase'||id==='doorChase'||id==='hideFail');
  const list=sc.choices.filter(c=>!c.cond||c.cond());
  const html=sc.text();
@@ -788,23 +909,91 @@ function sceneV(id){const sc=SCENES[id];if(!sc){go('home');return}S.scene=id;
   if(i>=plain.length)finish()},13);
  box.onclick=finish;
  scr.scrollTop=0;save()}
-function hideScene(kind){S.app='scene';danger(true);const secs=Math.max(4,Math.round(4+S.calm/14));
- const spots={shelf:['貨架間','你縮進貨架間。腳步聲、刀尖刮過貨架的聲音，越來越近……屏住呼吸，選一個時機移動！'],
-  car:['車輛後方','你蹲在車後，聽見他的腳步聲在巷口停了幾秒……等他走遠再動！'],
-  side:['側門陰影','你貼在側門的陰影裡。他在大門前徘徊，鑰匙串叮噹作響……']};
- const s=spots[kind]||spots.shelf;let done=false;
- scr.innerHTML=art('killer',s[0])+`<div class="scenetext">${s[1]}</div><div id="tbar"><div id="tfill"></div></div>
- <div class="choices"><button class="btn" id="h1">${ic('eyeOff')} 屏息不動，等他走遠</button>
+function hideScene(kind){S.app='scene';danger(true);
+ const spots={shelf:['貨架間','store','你縮進貨架間。腳步聲、刀尖刮過貨架的聲音，越來越近……'],
+  car:['車輛後方','alley','你蹲在車後，聽見他的腳步聲在巷口停了幾秒……'],
+  side:['側門陰影','alley','你貼在側門的陰影裡。他在大門前徘徊，鑰匙串叮噹作響……']};
+ const s=spots[kind]||spots.shelf;
+ NWFX.sceneOverride=kind==='shelf'?'storeKiller':'alleyKiller';
+ ambientScene(s[1]);
+ const total=Math.round((10+S.calm/12)*1000);   /* calm buys a longer, steadier hide */
+ const first=!S.flags.qteSeen;S.flags.qteSeen=true;
+ scr.innerHTML=`<div class="walkwrap">${art('killer',s[0])}<div class="shadowpass" id="shadowpass"></div></div>
+ <div class="scenetext">${s[2]}<br><small class="mu">${first?
+  '玩法：<b>按住</b>下方按鈕（或空白鍵）屏住呼吸。心電圖出現<b style="color:#30d158">綠色區間</b>時短暫<b>放開</b>悄悄換氣，再立刻按住。放開太久或在綠區外呼吸，聲音會被聽見；一直不換氣，肺會受不了而喘出聲。撐到他走遠！':
+  '按住屏息，綠區時放開換氣。別讓聲音被聽見。'}</small></div>
+ <div class="qte"><canvas id="ecg" width="640" height="148"></canvas>
+ <div class="qtemeters">
+  <div>肺活量<div class="mbar"><i id="lung" style="background:#30d158"></i></div></div>
+  <div>被聽見的風險<div class="mbar"><i id="noise" style="background:#ff5b68;width:0%"></i></div></div>
+  <div>他走遠了嗎<div class="mbar"><i id="hideprog" style="background:#ffd60a;width:0%"></i></div></div>
+ </div><div class="qtestat" id="qtestat">按住，屏住呼吸…</div></div>
+ <div class="choices"><button class="btn" id="holdbtn">${ic('eyeOff')} 按住屏息</button>
  <button class="btn danger" id="h2">${ic('run')} 趁現在衝出去</button></div>`;
- const fill=$('#tfill');const t0=Date.now();
- const iv=setInterval(()=>{const k=1-(Date.now()-t0)/(secs*1000);if(fill)fill.style.width=Math.max(0,k*100)+'%';
-  if(k<=0&&!done){done=true;clearInterval(iv);danger(false);ending('DEAD','你僵在原地太久。他緩緩轉頭——那張臉，和監視器畫面一模一樣。')}},50);
- const finish=ok=>{if(done)return;done=true;clearInterval(iv);danger(false);
+ const cv=$('#ecg'),ctx=cv.getContext('2d');
+ let done=false,holding=false,lung=100,noiseLv=0,green=false,greenEnd=0,nextGreen=Date.now()+2400,
+     beatMs=Math.max(620,980-S.tense*3),lastBeat=Date.now(),phase=0;
+ const wave=[];const t0=Date.now();
+ const passes=[.3,.55,.82].map(p=>({at:t0+total*p,done:false}));
+ const stat=t=>{const e=$('#qtestat');if(e)e.textContent=t};
+ const setHold=v=>{if(done||holding===v)return;holding=v;
+  const b=$('#holdbtn');if(b)b.classList.toggle('holding',v);
+  if(v){stat(green?'換好氣了，繼續屏息…':'屏住呼吸…')}
+  else if(green){lung=Math.min(100,lung+46);noiseLv=Math.max(0,noiseLv-7);stat('悄悄換了一口氣。');tone(320,.18,'sine',.02,210)}
+  else{noiseLv+=13;stat('呼吸聲太明顯了——他停下了腳步！');vib(90);noise(.3,900,.05)}};
+ const hb=$('#holdbtn');
+ hb.addEventListener('pointerdown',e=>{e.preventDefault();hb.setPointerCapture(e.pointerId);setHold(true)});
+ ['pointerup','pointercancel'].forEach(ev=>hb.addEventListener(ev,()=>setHold(false)));
+ const kd=e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();setHold(true)}};
+ const ku=e=>{if(e.code==='Space'){e.preventDefault();setHold(false)}};
+ addEventListener('keydown',kd);addEventListener('keyup',ku);
+ const cleanup=()=>{removeEventListener('keydown',kd);removeEventListener('keyup',ku);
+  clearInterval(iv);NWFX.sceneOverride=null;ambientScene(null)};
+ const finish=ok=>{if(done)return;done=true;cleanup();danger(false);
   if(ok){adj(-6,10);toast('<b>他從你身邊經過</b><br>你瞥見他左手腕的疤痕，以及口袋裡露出的鑰匙，吊牌寫著「1203」。','eye','linear-gradient(140deg,#5a6478,#2b3040)');clue('兇手持有 1203 的鑰匙');
    if(kind==='shelf')goScene('warehouse');else if(kind==='side')goScene('doorfront');else resumeMove()}
   else goScene('hideFail')};
- $('#h1').onclick=()=>finish(true);
- $('#h2').onclick=()=>finish(S.calm>=65)}
+ $('#h2').onclick=()=>finish(S.calm>=65);
+ const iv=setInterval(()=>{const now=Date.now(),el=now-t0,prog=el/total;
+  if(!document.querySelector('#ecg')){cleanup();return}
+  /* green breathing windows */
+  if(!green&&now>=nextGreen){green=true;greenEnd=now+780;hb.classList.add('green');
+   if(holding)stat('現在——悄悄放開，換氣！')}
+  if(green&&now>=greenEnd){green=false;hb.classList.remove('green');
+   nextGreen=now+2100+Math.random()*900;
+   if(holding){noiseLv+=9;stat('你錯過了換氣的時機，胸口發悶…')}}
+  /* lung / noise */
+  if(holding)lung-=100/((3+S.calm/22)*20);else lung=Math.min(100,lung+2.6);
+  if(lung<=0){lung=38;noiseLv+=34;stat('你忍不住喘出聲——！');vib([120,60,160]);noise(.45,1100,.09);shake()}
+  if(!holding&&!green)noiseLv+=.85;
+  noiseLv=Math.max(0,noiseLv-.12);
+  /* heartbeat */
+  phase=((now-t0)%beatMs)/beatMs;
+  if(now-lastBeat>=beatMs){lastBeat=now;tone(56,.12,'sine',.15,40);
+   setTimeout(()=>tone(50,.1,'sine',.10,38),170);vib(14)}
+  /* killer footsteps pass by */
+  passes.forEach(p=>{if(!p.done&&now>=p.at){p.done=true;
+   [0,1,2,3,4].forEach(i=>setTimeout(()=>footstep(.05+Math.sin(i/4*Math.PI)*.13),i*430));
+   const sp=$('#shadowpass');if(sp){sp.style.transition='none';sp.style.left='-50%';
+    requestAnimationFrame(()=>{sp.style.transition='left 2.2s linear';sp.style.left='105%'})}
+   vib([40,300,40,300,60]);stat('腳步聲從你身邊經過……別動。')}});
+  /* ECG draw */
+  const pk=phase<.12?Math.sin(phase/.12*Math.PI):(phase<.2?-Math.sin((phase-.12)/.08*Math.PI)*.35:0);
+  wave.push(pk+(holding?0:Math.sin(now/300)*.08));if(wave.length>160)wave.shift();
+  ctx.fillStyle='#050a08';ctx.fillRect(0,0,640,148);
+  if(green){ctx.fillStyle='#30d1582e';ctx.fillRect(470,0,170,148);
+   ctx.fillStyle='#30d158';ctx.font='700 26px sans-serif';ctx.fillText('換氣',528,36)}
+  ctx.strokeStyle='#1d3a2a';ctx.lineWidth=1;
+  for(let x=0;x<640;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,148);ctx.stroke()}
+  ctx.strokeStyle=holding?'#30d158':'#ffd60a';ctx.lineWidth=3.4;ctx.beginPath();
+  wave.forEach((v,i)=>{const x=i/(159)*640,y=84-v*58;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+  const L=$('#lung'),N=$('#noise'),P=$('#hideprog');
+  if(L){L.style.width=Math.max(0,lung)+'%';L.style.background=lung<30?'#ff5b68':'#30d158'}
+  if(N)N.style.width=Math.min(100,noiseLv)+'%';
+  if(P)P.style.width=Math.min(100,prog*100)+'%';
+  if(noiseLv>=100){stat('他聽見了——');finish(false);return}
+  if(prog>=1)finish(true);
+ },50)}
 function fakeMessages(){if(S.flags.fakeSent)return;S.flags.fakeSent=true;S.flags.fakeXiaoyu=true;S.flags.fakeStage=1;
  themSay('xiaoyu','我躲在超商後面，快幫我！分享位置給我，我才知道你在哪',()=>{
   setTimeout(()=>{S.flags.fakeLinStage=1;
@@ -1097,7 +1286,7 @@ function mount(canvas,kind){
  const w=canvas.clientWidth||360,h=canvas.clientHeight||234;
  renderer.setSize(w,h,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const scene=new THREE.Scene();
- let name=(typeof S!=='undefined'&&S&&SCENE3D[S.scene])||kind;
+ let name=(window.NWFX&&NWFX.sceneOverride)||(typeof S!=='undefined'&&S&&SCENE3D[S.scene])||kind;
  if(typeof S!=='undefined'&&S&&(S.scene==='shadow'||S.scene==='chase'))
   name=S.route==='park'?'parkKiller':'alleyKiller';
  const info=(BUILD[name]||BUILD.home)(scene);
@@ -1107,25 +1296,67 @@ function mount(canvas,kind){
  flash.position.copy(camera.position);scene.add(flash);scene.add(flash.target);
  const danger=(kind==='killer'||kind==='eye');
  let yaw=0,pitch=0,tyaw=0,tpitch=0,drag=null;
- canvas.style.touchAction='pan-y';
+ canvas.style.touchAction=(window.NWFX&&NWFX.walk)?'none':'pan-y';
  canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY}});
- addEventListener('pointermove',e=>{if(!drag)return;tyaw=Math.max(-.55,Math.min(.55,tyaw-(e.clientX-drag.x)*.0032));
-  tpitch=Math.max(-.3,Math.min(.3,tpitch-(e.clientY-drag.y)*.0024));drag={x:e.clientX,y:e.clientY}});
+ addEventListener('pointermove',e=>{if(!drag)return;
+  const lim=(window.NWFX&&NWFX.freeLook)?2.7:((window.NWFX&&NWFX.walk)?1.25:.55);
+  tyaw=Math.max(-lim,Math.min(lim,tyaw-(e.clientX-drag.x)*.0042));
+  tpitch=Math.max(-.55,Math.min(.55,tpitch-(e.clientY-drag.y)*.003));drag={x:e.clientX,y:e.clientY}});
  addEventListener('pointerup',()=>drag=null);
+ /* figure behind the camera, revealed on look-back */
+ const behindK=killerFig();behindK.visible=false;behindK.rotation.y=Math.PI;scene.add(behindK);
+ /* dust motes drifting in the flashlight beam */
+ const dustN=260,dustPos=new Float32Array(dustN*3);
+ for(let i=0;i<dustN;i++){dustPos[i*3]=(Math.random()-.5)*5;dustPos[i*3+1]=Math.random()*3;dustPos[i*3+2]=-Math.random()*9+2}
+ const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
+ const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xfff3d0,size:.022,transparent:true,opacity:0,depthWrite:false}));
+ scene.add(dust);
+ /* breath fog puffs in the cold alley */
+ const fogPuffs=[];
+ if(name==='alley'||name==='alleyKiller'){for(let i=0;i<5;i++){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),
+   new THREE.MeshBasicMaterial({color:0xcfe0f2,transparent:true,opacity:0,depthWrite:false}));
+  scene.add(m);fogPuffs.push(m)}}
  const look=new THREE.Vector3(...info.look),t0=performance.now();
  cur={renderer,scene,raf:0};
  (function loop(now){if(!cur||cur.renderer!==renderer)return;
   if(!canvas.isConnected){stop();return}                  /* app switched / scene replaced */
   cur.raf=requestAnimationFrame(loop);
   if(document.hidden)return;
-  if(typeof S!=='undefined'&&S&&S.app!=='scene'&&S.app!=='cam')return;   /* paused in phone apps */
+  if(typeof S!=='undefined'&&S&&S.app!=='scene'&&S.app!=='cam'&&S.app!=='walk')return;   /* paused in phone apps */
   const t=(now-t0)/1000;
   yaw+=(tyaw-yaw)*.06;pitch+=(tpitch-pitch)*.06;
-  const sway=RM?0:Math.sin(t*1.15)*.035,breath=RM?0:Math.sin(t*.9)*.045;
+  const fx=window.NWFX||{};
+  const walking=fx.walk&&!RM;
+  const sway=RM?0:Math.sin(t*(walking?3.6:1.15))*(walking?.07:.035);
+  const breath=RM?0:Math.sin(t*.9)*.045;
+  const bob=walking?Math.abs(Math.sin(t*7.2))*.075:0;
   const shake=(danger&&!RM)?(Math.random()-.5)*.05:0;
-  camera.position.set(info.cam[0]+sway+shake,info.cam[1]+breath,info.cam[2]);
-  const L=look.clone();L.x+=Math.sin(yaw)*6+shake*3;L.y+=pitch*5+breath*.6;
+  const camZ=info.cam[2]-(fx.walkDist||0);
+  camera.position.set(info.cam[0]+sway+shake,info.cam[1]+breath+bob,camZ);
+  const yawT=yaw+(fx.yawOff||0);
+  const baseDir=look.clone().sub(new THREE.Vector3(...info.cam)).normalize();
+  const dir=new THREE.Vector3(
+   baseDir.x*Math.cos(yawT)-baseDir.z*Math.sin(yawT)*-1,
+   baseDir.y+pitch*.55,
+   baseDir.z*Math.cos(yawT)+baseDir.x*Math.sin(yawT)).normalize();
+  const L=camera.position.clone().add(dir.multiplyScalar(7));
+  L.x+=shake*3;L.y+=breath*.6;
   camera.lookAt(L);
+  /* behind figure */
+  if(fx.behind>0){behindK.visible=true;
+   behindK.position.set(.55,Math.abs(Math.sin(t*2.2))*.04,camZ+(fx.behind===2?5.2:9.5));
+   behindK.userData.head.rotation.z=Math.sin(t*.8)*.4}
+  else behindK.visible=false;
+  /* dust only visible in flashlight beam */
+  const flOn=typeof S!=='undefined'&&S&&S.cc&&S.cc.fl;
+  dust.material.opacity+=(((flOn)?.75:0)-dust.material.opacity)*.08;
+  dust.position.z=camZ-info.cam[2];dust.rotation.y=t*.03;
+  /* breath fog cycle */
+  fogPuffs.forEach((m,i)=>{const c=((t*.42)+i/5)%1;
+   m.position.set(sway*.5,info.cam[1]-.28-c*.12,camZ-.55-c*1.1);
+   const sc=.5+c*2.2;m.scale.set(sc,sc*.62,sc);
+   m.material.opacity=Math.sin(c*Math.PI)*.13})
   flash.intensity=(typeof S!=='undefined'&&S&&S.cc&&S.cc.fl)?260:0;
   flash.position.copy(camera.position);flash.target.position.copy(L);
   if(info.flicker){const f=Math.random();info.flicker.intensity=(f<.06?.4:f<.12?3:11)*(info.flicker.isPointLight?1:1)}
