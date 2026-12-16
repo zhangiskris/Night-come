@@ -267,32 +267,116 @@ const ENDINGS={
  FRIEND:{t:'GOOD END · 朋友救援',good:true,d:'有人為你衝進夜裡'},
  HERO:{t:'GOOD END · 反擊制伏',good:true,d:'你不再只是受害者'},
  REAL:{t:'REAL END · 落網',good:true,d:'連環殺人案告破'}};
-let AC=null,heartT=null,amb=null;
-function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
-function tone(f,d,type,g,slide){const a=audio();if(!a)return;const o=a.createOscillator(),v=a.createGain();o.type=type||'sine';o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+d);v.gain.setValueAtTime(g||.06,a.currentTime);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+d)}
-function snd(k){if(k==='pop')tone(880,.09,'sine',.05,1320);else if(k==='send')tone(660,.08,'sine',.04,990);else if(k==='scare'){tone(140,.7,'sawtooth',.12,55);tone(1244,.5,'square',.05,311)}else if(k==='ok'){tone(660,.15);setTimeout(()=>tone(990,.2),120)}else if(k==='ring'){tone(1046,.25,'sine',.05);setTimeout(()=>tone(1046,.25,'sine',.05),350)}else if(k==='step')tone(90,.08,'triangle',.05,60)}
-function ambient(on){const a=audio();if(!a)return;if(on&&!amb){amb=a.createOscillator();const v=a.createGain();amb.type='sine';amb.frequency.value=52;v.gain.value=.016;amb.connect(v).connect(a.destination);amb.start()}else if(!on&&amb){try{amb.stop()}catch(e){}amb=null}}
+let AC=null,heartT=null,amb=null,master=null;
+/* All game audio routes through one master gain so the control-centre
+   靜音 toggle silences everything (steps, cicadas, heartbeat, UI). */
+function isMuted(){return typeof S!=='undefined'&&S&&S.cc&&!!S.cc.sil}
+function applyMute(){if(!AC||!master)return;const t=AC.currentTime;
+ master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(isMuted()?0:1,t,.03)}
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();
+   master=AC.createGain();master.gain.value=isMuted()?0:1;master.connect(AC.destination)}catch(e){}}
+ if(AC&&AC.state==='suspended')AC.resume();return AC}
+function out(){return master||AC.destination}
+function tone(f,d,type,g,slide){const a=audio();if(!a)return;const o=a.createOscillator(),v=a.createGain();o.type=type||'sine';o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+d);v.gain.setValueAtTime(g||.06,a.currentTime);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(v).connect(out());o.start();o.stop(a.currentTime+d)}
+function snd(k){if(k==='pop')tone(880,.09,'sine',.05,1320);else if(k==='send')tone(660,.08,'sine',.04,990);else if(k==='scare'){cicadaSilence(1900);tone(140,.7,'sawtooth',.12,55);tone(1244,.5,'square',.05,311)}else if(k==='ok'){tone(660,.15);setTimeout(()=>tone(990,.2),120)}else if(k==='ring'){tone(1046,.25,'sine',.05);setTimeout(()=>tone(1046,.25,'sine',.05),350)}else if(k==='step')tone(90,.08,'triangle',.05,60)}
+function ambient(on){const a=audio();if(!a)return;
+ if(on&&!amb){amb=a.createOscillator();const v=a.createGain();amb.type='sine';amb.frequency.value=52;v.gain.value=.014;amb.connect(v).connect(out());amb.start();
+  setCicada(.30,.85)}                                    /* indoors: cicadas through the wall */
+ else if(!on){if(amb){try{amb.stop()}catch(e){}amb=null}setCicada(0,.85)}}
 function heartbeat(on){clearInterval(heartT);heartT=null;if(on){const beat=()=>{tone(58,.13,'sine',.16,40);setTimeout(()=>tone(52,.11,'sine',.11,38),190)};beat();heartT=setInterval(beat,820)}}
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 window.NWFX={walk:0,walkDist:0,yawOff:0,behind:0,freeLook:0,sceneOverride:null,shadowPass:0};
 let noiseBuf=null,ambSceneT=null,ambOsc=null;
-function noise(dur,freq,g){const a=audio();if(!a)return;if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
- const src=a.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||500;
+function noiseSrc(a){if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const src=a.createBufferSource();src.buffer=noiseBuf;src.loop=true;src.playbackRate.value=.92+Math.random()*.16;return src}
+function noise(dur,freq,g){const a=audio();if(!a)return;const src=noiseSrc(a);
+ const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||500;
  const v=a.createGain();v.gain.setValueAtTime(g||.08,a.currentTime);v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+dur);
- src.connect(f).connect(v).connect(a.destination);src.start();src.stop(a.currentTime+dur)}
-function footstep(vol){noise(.13,320,vol||.10);tone(72,.09,'triangle',(vol||.10)*.7,48)}
+ src.connect(f).connect(v).connect(out());src.start();src.stop(a.currentTime+dur)}
+/* ---- footsteps: heel thud + toe scrape, alternating L/R pan ---- */
+let stepSide=1;
+function footstep(vol,surface){const a=audio();if(!a)return;vol=vol||.12;surface=surface||'concrete';
+ stepSide=-stepSide;const t=a.currentTime,pan=stepSide*.20*(0.85+Math.random()*.3);
+ const dest=()=>{if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan;p.connect(out());return p}return out()};
+ /* heel strike: low thud, softer/rounder on gravel */
+ const o=a.createOscillator(),og=a.createGain(),of=a.createBiquadFilter();
+ o.type='sine';const f0=(surface==='gravel'?66:surface==='tile'?92:80)*(0.94+Math.random()*.12);
+ o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.58,t+.11);
+ of.type='lowpass';of.frequency.value=surface==='gravel'?240:420;
+ og.gain.setValueAtTime(vol*1.25,t);og.gain.exponentialRampToValueAtTime(.0001,t+.13);
+ o.connect(of).connect(og).connect(dest());o.start(t);o.stop(t+.15);
+ /* sole noise: gravel crunches in micro-bursts, concrete scuffs, tile taps */
+ const bursts=surface==='gravel'?[[0,.07,1],[.045,.06,.75],[.095,.09,.5]]
+   :surface==='tile'?[[0,.045,1],[.05,.035,.45]]:[[0,.06,1],[.055,.05,.55]];
+ bursts.forEach(([dt,dur,k])=>{const src=noiseSrc(a),f=a.createBiquadFilter(),v=a.createGain();
+  f.type='bandpass';f.Q.value=surface==='gravel'?.75:1.15;
+  f.frequency.value=(surface==='gravel'?2100:surface==='tile'?1550:1050)*(0.88+Math.random()*.28);
+  const t0=t+dt;v.gain.setValueAtTime(0,t0);
+  v.gain.linearRampToValueAtTime(vol*(surface==='gravel'?.62:.40)*k,t0+.012);
+  v.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  src.connect(f).connect(v).connect(dest());src.start(t0);src.stop(t0+dur+.03)});
+ /* faint clothing swish */
+ const sw=noiseSrc(a),sf=a.createBiquadFilter(),sv=a.createGain();
+ sf.type='bandpass';sf.frequency.value=520;sf.Q.value=.6;
+ sv.gain.setValueAtTime(0,t);sv.gain.linearRampToValueAtTime(vol*.10,t+.05);
+ sv.gain.exponentialRampToValueAtTime(.0001,t+.17);
+ sw.connect(sf).connect(sv).connect(dest());sw.start(t);sw.stop(t+.2)}
+/* ---- summer-night cicada chorus (fully synthesized) ----
+   Six detuned high voices, each amplitude-pulsed at its own rate
+   (13-31 Hz) and slowly swelling out of phase, so the chorus
+   breathes and never quite settles — slightly dissonant on purpose. */
+let cicada=null,cicadaBase=0,cicadaDuckUntil=0,dangerNear=false;
+function ensureCicada(a){if(cicada)return cicada;
+ const gain=a.createGain();gain.gain.value=0;
+ const wall=a.createBiquadFilter();wall.type='lowpass';wall.frequency.value=8200;wall.Q.value=.6;
+ gain.connect(wall).connect(out());
+ const voices=[[5120,23,-.60,.50],[4380,17,.55,.42],[6040,29,-.25,.34],
+               [3760,13,.75,.30],[5537,19,0,.38],[6890,31,.35,.22]];
+ voices.forEach(([freq,am,pan,g],i)=>{
+  const o=a.createOscillator();o.type='sawtooth';o.frequency.value=freq;
+  o.detune.value=[7,-11,13,-6,17,-14][i];                 /* uneasy beating */
+  const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=freq;bp.Q.value=13;
+  const vg=a.createGain();vg.gain.value=g*.052;
+  const lfo=a.createOscillator();lfo.type='sine';lfo.frequency.value=am;
+  const lg=a.createGain();lg.gain.value=g*.047;            /* deep pulsing */
+  lfo.connect(lg).connect(vg.gain);
+  const swell=a.createGain();swell.gain.value=.80;
+  const sl=a.createOscillator();sl.type='sine';sl.frequency.value=.045+i*.013;
+  const sg=a.createGain();sg.gain.value=.22;sl.connect(sg).connect(swell.gain);
+  let tail=swell;
+  if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan;swell.connect(p);tail=p}
+  o.connect(bp).connect(vg).connect(swell);tail.connect(gain);
+  o.start();lfo.start();sl.start()});
+ cicada={gain,wall};return cicada}
+function cicadaTarget(){if(Date.now()<cicadaDuckUntil)return 0;
+ return Math.min(1.35,cicadaBase*(dangerNear?1.65:1))}
+function updateCicada(tau){if(!cicada||!AC)return;const t=AC.currentTime;
+ cicada.gain.gain.cancelScheduledValues(t);
+ cicada.gain.gain.setTargetAtTime(cicadaTarget(),t,tau==null?.9:tau)}
+/* level 0..1, muffle 0=outdoor .. 1=through walls */
+function setCicada(level,muffle){const a=audio();if(!a)return;ensureCicada(a);
+ cicadaBase=level;const t=a.currentTime;
+ const hz=8200*Math.pow(750/8200,Math.max(0,Math.min(1,muffle||0)));
+ cicada.wall.frequency.cancelScheduledValues(t);
+ cicada.wall.frequency.setTargetAtTime(hz,t,.7);
+ updateCicada(.9)}
+/* the chorus cuts out dead — the silence before a scare */
+function cicadaSilence(ms){cicadaDuckUntil=Date.now()+(ms||1500);updateCicada(.035);
+ setTimeout(()=>updateCicada(1.4),(ms||1500)+30)}
 function siren(){const a=audio();if(!a)return;const o=a.createOscillator(),v=a.createGain();o.type='triangle';
  v.gain.setValueAtTime(.0001,a.currentTime);v.gain.exponentialRampToValueAtTime(.035,a.currentTime+1.2);
  v.gain.exponentialRampToValueAtTime(.0001,a.currentTime+7);
  for(let i=0;i<6;i++){o.frequency.setValueAtTime(650,a.currentTime+i*1.15);o.frequency.linearRampToValueAtTime(960,a.currentTime+i*1.15+.55);o.frequency.linearRampToValueAtTime(650,a.currentTime+i*1.15+1.1)}
- o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+7.2)}
+ o.connect(v).connect(out());o.start();o.stop(a.currentTime+7.2)}
 function ambientScene(kind){clearInterval(ambSceneT);ambSceneT=null;
  if(ambOsc){try{ambOsc.stop()}catch(e){}ambOsc=null}
- const a=audio();if(!a||!kind)return;
+ const a=audio();if(!a)return;
+ /* cicadas everywhere on a summer night; walls only muffle them */
+ const prof={park:[1,0],alley:[.84,.28],street:[.92,.10],home:[.30,.85],
+   store:[.27,.92],warehouse:[.24,.94],corridor:[.18,1],elevator:[.15,1]}[kind]||[.22,.9];
+ setCicada(prof[0],prof[1]);
  if(kind==='store'||kind==='warehouse'||kind==='corridor'||kind==='elevator'){ambOsc=a.createOscillator();const v=a.createGain();
-  ambOsc.type='sine';ambOsc.frequency.value=kind==='store'?118:96;v.gain.value=.012;ambOsc.connect(v).connect(a.destination);ambOsc.start()}
- if(kind==='park'){const chirp=()=>{for(let i=0;i<3;i++)setTimeout(()=>tone(4300+Math.random()*500,.05,'sine',.012),i*90)};
-  chirp();ambSceneT=setInterval(()=>{if(Math.random()<.8)chirp()},1400)}
+  ambOsc.type='sine';ambOsc.frequency.value=kind==='store'?118:96;v.gain.value=.012;ambOsc.connect(v).connect(out());ambOsc.start()}
  if(kind==='alley'){const drip=()=>{tone(880,.16,'sine',.03,340);setTimeout(()=>tone(660,.12,'sine',.018,300),260)};
   ambSceneT=setInterval(()=>{if(Math.random()<.65)drip()},2300)}
  if(kind==='street'||kind==='home'){ambSceneT=setInterval(()=>{if(Math.random()<.5)noise(1.6,240,.018)},3000)}}
@@ -390,7 +474,7 @@ function adj(calm,tense){S.calm=Math.max(0,Math.min(100,S.calm+(calm||0)));S.ten
 function trust(id,d){if(S.trust[id]!=null)S.trust[id]=Math.max(0,Math.min(5,S.trust[id]+d));save()}
 function log(t){S.log.push(t);save()}
 function shake(){const p=$('#ph');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');vib([60,40,90])}
-function danger(on){$('#ph').classList.toggle('warn',!!on);heartbeat(!!on);if(on)vib(120)}
+function danger(on){$('#ph').classList.toggle('warn',!!on);heartbeat(!!on);dangerNear=!!on;updateCicada(on?.45:1.1);if(on)vib(120)}
 function msg(id,who,text){S.msgs[id].push({who,text});if(S.app!=='chat'||S.thread!==id)S.unread[id]=(S.unread[id]||0)+1;save()}
 function themSay(id,text,cb){msg(id,'t',text);
  if(S.app==='chat'&&S.thread===id){drawMsgs(true);setTimeout(()=>{drawMsgs();cb&&cb()},750)}
@@ -651,7 +735,7 @@ function walkV(){ensureCC();
   WALK.prog=Math.min(1,WALK.prog+dt*WALK.speed/WALK.dur);
   S.flags.walkProg=WALK.prog;
   NWFX.walkDist=WALK.prog*(park?13:11);
-  if(now-WALK.lastStep>560/WALK.speed){WALK.lastStep=now;footstep(park?.07:.11);vib(8)}
+  if(now-WALK.lastStep>440/WALK.speed){WALK.lastStep=now;footstep(park?.13:.16,park?'gravel':'concrete');vib(8)}
   const total=park?420:260;
   const f=$('#walkfill');if(f)f.style.width=(WALK.prog*100)+'%';
   const dEl=$('#walkdist'),lEl=$('#walkleft');
@@ -681,7 +765,7 @@ function lookBack(){if(!WALK){toast('先選擇路線出發，移動途中才能�
   else if(S.chapter===3&&Math.random()<.65)seen=1;
   else if(Math.random()<.3)seen=1;
   NWFX.behind=seen;
-  if(seen===2){S.flags.sawTail=true;adj(-8,14);shake();danger(true);vib([80,50,120]);
+  if(seen===2){S.flags.sawTail=true;adj(-8,14);cicadaSilence(2100);shake();danger(true);vib([80,50,120]);
    toast('<b>回頭看</b><br>巷口的陰影裡，有個人影停住了。……他在看你。','eye','linear-gradient(140deg,#5a6478,#2b3040)');
    clue('親眼目擊兇手尾隨');walkHint('他就在你身後。',2400)}
   else if(seen===1){adj(-3,8);vib(60);walkHint('遠處……好像有個影子？',2400);
@@ -984,7 +1068,7 @@ function hideScene(kind){S.app='scene';danger(true);
    setTimeout(()=>tone(50,.1,'sine',.10,38),170);vib(14)}
   /* killer footsteps pass by */
   passes.forEach(p=>{if(!p.done&&now>=p.at){p.done=true;
-   [0,1,2,3,4].forEach(i=>setTimeout(()=>footstep(.05+Math.sin(i/4*Math.PI)*.13),i*430));
+   cicadaSilence(2400);[0,1,2,3,4].forEach(i=>setTimeout(()=>footstep(.06+Math.sin(i/4*Math.PI)*.15,kind==='shelf'?'tile':'concrete'),i*430));
    const sp=$('#shadowpass');if(sp){sp.style.transition='none';sp.style.left='-50%';
     requestAnimationFrame(()=>{sp.style.transition='left 2.2s linear';sp.style.left='105%'})}
    vib([40,300,40,300,60]);stat('腳步聲從你身邊經過……別動。')}});
@@ -1075,7 +1159,7 @@ function ccV(){ensureCC();
  <div class="ccnotif"><b style="color:#e6eaf4">通知中心</b>
  ${S.notifs.length?S.notifs.slice(-4).reverse().map(x=>`<div>${x}</div>`).join(''):'<div>沒有新通知</div>'}</div>
  <div class="cchandle" onclick="ccToggle(false)"><i></i></div>`}
-function toggleCCKey(k){ensureCC();S.cc[k]=S.cc[k]?0:1;snd('click');
+function toggleCCKey(k){ensureCC();S.cc[k]=S.cc[k]?0:1;if(k==='sil')applyMute();snd('click');
  if(k==='air'&&S.cc.air)toast('<b>飛航模式</b><br>無法收發訊息與電話。','plane','linear-gradient(140deg,#ff9f0a,#b25e09)');
  if(k==='loc'&&!S.cc.loc)toast('<b>定位已關閉</b><br>地圖看不到你的位置，別人也追蹤不到。','pin','linear-gradient(140deg,#60b8fa,#2563eb)');
  if(k==='fl')toast(S.cc.fl?'<b>手電筒已開啟</b><br>場景會被照亮，但耗電較快。':'<b>手電筒已關閉</b>','flash','linear-gradient(140deg,#ffd60a,#b8860b)');
@@ -1301,7 +1385,7 @@ function mount(canvas,kind){
  if(typeof S!=='undefined'&&S&&(S.scene==='shadow'||S.scene==='chase'))
   name=S.route==='park'?'parkKiller':'alleyKiller';
  const info=(BUILD[name]||BUILD.home)(scene);
- const camera=new THREE.PerspectiveCamera(58,w/h,.1,80);
+ const camera=new THREE.PerspectiveCamera((window.NWFX&&NWFX.walk)?92:68,w/h,.1,80);
  camera.position.set(...info.cam);
  const flash=new THREE.SpotLight(0xfff3d0,0,20,.62,.45,1.2);
  flash.position.copy(camera.position);scene.add(flash);scene.add(flash.target);
@@ -1338,6 +1422,9 @@ function mount(canvas,kind){
   const t=(now-t0)/1000;
   yaw+=(tyaw-yaw)*.06;pitch+=(tpitch-pitch)*.06;
   const fx=window.NWFX||{};
+  /* wide FOV while walking / looking around, eased to avoid sickness */
+  const fovT=fx.walk?(fx.freeLook?84:92):68;
+  if(Math.abs(camera.fov-fovT)>.02){camera.fov+=(fovT-camera.fov)*.045;camera.updateProjectionMatrix()}
   const walking=fx.walk&&!RM;
   const sway=RM?0:Math.sin(t*(walking?3.6:1.15))*(walking?.07:.035);
   const breath=RM?0:Math.sin(t*.9)*.045;
