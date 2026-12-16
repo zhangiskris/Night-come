@@ -622,9 +622,19 @@ function chatScript(id){const st=S.stage[id]||0;
    {t:'（已讀不回）',do:()=>{trust('mom',-1);log('已讀不回媽媽')}}])})}
  if(id==='wang'&&st===0){S.stage.wang=1;themSay(id,'你出門了？大門密碼換了喔，新密碼是「大樓門牌號碼」加「我孫女的生日月份」。門牌你知道的，孫女上個月剛滿月，嘿嘿。',()=>{
   ask(id,[{t:'謝謝王伯，我記下了',do:()=>{trust('wang',1);log('記下門禁密碼提示');themSay(id,'路上小心啊，最近不太平。')}}])})}
- if(id==='stranger'&&st===0&&S.msgs.stranger.length){S.stage.stranger=1;
-  ask(id,[{t:'你是誰？',do:()=>themSay(id,'你今晚會出門嗎？',()=>{adj(-6,14);log('回覆了陌生號碼')})},
-   {t:'（不理會，封鎖）',do:()=>{log('沒有理會陌生號碼');msg(id,'sys','你封鎖了這個號碼。');drawMsgs()}}])}
+ if(id==='stranger'&&S.msgs.stranger.length){
+  if(S.flags.strangerStep==null)S.flags.strangerStep=S.msgs.stranger.some(m=>m.who==='sys')?3
+   :S.msgs.stranger.some(m=>m.who==='m'&&m.text==='你是誰？')?1:0;
+  const step=S.flags.strangerStep;
+  if(step===0)ask(id,[{t:'你是誰？',do:()=>{S.flags.strangerStep=1;S.stage.stranger=1;save();
+    themSay(id,'我是誰不重要。',()=>{adj(-6,14);log('回覆了陌生號碼');chatScript(id)})}},
+   {t:'（不理會，封鎖）',do:()=>{S.flags.strangerStep=3;S.stage.stranger=1;log('沒有理會陌生號碼');msg(id,'sys','你封鎖了這個號碼。');drawMsgs()}}]);
+  else if(step===1)ask(id,[{t:'你想幹嘛？',do:()=>{S.flags.strangerStep=2;save();
+    themSay(id,'你家對面 1203，從來就沒人搬走過。',()=>{adj(-4,10);log('陌生號碼提到了 1203');chatScript(id)})}},
+   {t:'再傳我就報警',do:()=>{S.flags.strangerStep=2;save();
+    themSay(id,'呵呵。',()=>{adj(-4,10);log('威脅報警，陌生號碼只回了「呵呵」');chatScript(id)})}}]);
+  else if(step===2)ask(id,[{t:'（封鎖這個號碼）',do:()=>{S.flags.strangerStep=3;log('封鎖了陌生號碼');msg(id,'sys','你封鎖了這個號碼。');drawMsgs()}},
+   {t:'（已讀不回）',do:()=>{S.flags.strangerStep=3;log('已讀不回陌生號碼');msg(id,'sys','你沒有再回覆。對方也沒有再傳訊息。');drawMsgs()}}])}
  if(id==='xiaoyu'&&S.flags.fakeStage===1){S.flags.fakeStage=2;save();
   ask(id,[{t:'好，我分享位置給你',do:()=>{S.share.xiaoyu=true;S.flags.sharedFake=true;log('把位置分享給了「小雨」（假的）');themSay(id,'謝謝你  我馬上到。');adj(-5,15);hud();save()}},
    {t:'等等——我們小時候養的狗叫什麼名字？',do:()=>{themSay(id,'……',()=>setTimeout(()=>themSay(id,'你問這個幹嘛，快傳位置啦',()=>{clue('「小雨」答不出只有真小雨知道的事');S.flags.knowFake=true;log('識破假小雨');adj(6,-6)}),900))}},
