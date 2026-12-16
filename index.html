@@ -1060,11 +1060,29 @@ keypad(sc){const r=BUILD.home(sc);const g=new THREE.Group();sc.add(g);
  for(let i=0;i<12;i++)CYL(g,.045,.045,.03,i===10?0x30d158:0x9aa3b5,1.60+(i%3)*.15,1.48-Math.floor(i/3)*.15,-6.31,{rx:Math.PI/2,e:i===10?0x30d158:0,ei:i===10?1:.0});
  const L=new THREE.PointLight(0x9fd8e8,6,7,1.8);L.position.set(1.6,1.8,-5.6);g.add(L);
  return{cam:[.5,1.7,-1.6],look:[.9,1.6,-8]}},
-killer(sc){const r=BUILD.street(sc);return r}
+killer(sc){const r=BUILD.street(sc);return r},
+parkKiller(sc){const r=BUILD.park(sc);const k=killerFig();k.position.set(1.1,0,-13);k.rotation.y=.12;sc.add(k);
+ return{cam:r.cam,look:r.look,killer:k,kFrom:-13,kTo:-5.2,kx:1.1}},
+alleyKiller(sc){const r=BUILD.alley(sc);const k=killerFig();k.position.set(.55,0,-11);k.rotation.y=-.1;sc.add(k);
+ return{cam:r.cam,look:r.look,flicker:r.flicker,killer:k,kFrom:-11,kTo:-4.4,kx:.55}},
+storeKiller(sc){const r=BUILD.store(sc);const k=killerFig();k.position.set(1.6,0,-7.5);k.rotation.y=-.2;sc.add(k);
+ return{cam:r.cam,look:r.look,killer:k,kFrom:-7.5,kTo:-3.4,kx:1.6}},
+stairs(sc){base(sc,0x0b0e16,0x0b0e16,7,22);const g=new THREE.Group();sc.add(g);
+ B(g,.15,4.2,14,0x1d2436,-1.7,1.6,-4);B(g,.15,4.2,14,0x192031,1.7,1.6,-4);
+ B(g,3.6,4.2,.15,0x141a2a,0,1.6,-10.6);
+ for(let i=0;i<11;i++){const y=1.55-i*.24,z=.6-i*.92;B(g,3.2,.14,.95,i%2?0x232b42:0x27314c,0,y,z)}
+ const rail=CYL(g,.035,.035,10.5,0x8a93a8,-1.45,1.85,-4.2,{m:.85,r:.3});rail.rotation.x=Math.PI/2-.255;
+ for(let i=0;i<5;i++)CYL(g,.028,.028,1.0,0x6b768e,-1.45,1.55-i*.5,-.4-i*1.9,{m:.8,r:.35});
+ const seven=textPlane('7',.55,.8,'#9aa3b5',null,'300 200px sans-serif');
+ seven.position.set(1.61,1.9,-6.4);seven.rotation.y=-Math.PI/2;seven.rotation.z=.06;g.add(seven);
+ B(g,1.3,.06,.3,0xdfe8ff,0,3.55,-3,{e:0xcfe0ff,ei:1.3});
+ const L=new THREE.PointLight(0xcfe0ff,10,11,1.7);L.position.set(0,3.3,-3);g.add(L);
+ const L2=new THREE.PointLight(0xffe2b0,5,8,1.8);L2.position.set(0,.6,-9.5);g.add(L2);
+ return{cam:[0,2.6,2.4],look:[0,.7,-10],flicker:L}}
 };
-const SCENE3D={intro:'home',corridor:'door',doorslit:'eye',elevator:'elevator',stairs:'alley',lobby:'mail',
+const SCENE3D={intro:'home',corridor:'door',doorslit:'eye',elevator:'elevator',stairs:'stairs',lobby:'mail',
  mailbox:'mail',wangLobby:'mail',outside:'killer',shadow:'killer',store:'store',counter:'store',pos:'phone',
- warehouse:'warehouse',returnStart:'killer',chase:'killer',doorfront:'keypad',doorChase:'killer',hideFail:'killer'};
+ warehouse:'warehouse',returnStart:'killer',chase:'killer',doorfront:'keypad',doorChase:'killer',hideFail:'storeKiller'};
 
 function stop(){if(!cur)return;cancelAnimationFrame(cur.raf);
  cur.scene.traverse(o=>{if(o.geometry&&!Object.values(GEOS).includes(o.geometry))o.geometry.dispose();
@@ -1079,7 +1097,9 @@ function mount(canvas,kind){
  const w=canvas.clientWidth||360,h=canvas.clientHeight||234;
  renderer.setSize(w,h,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const scene=new THREE.Scene();
- const name=(typeof S!=='undefined'&&S&&SCENE3D[S.scene])||kind;
+ let name=(typeof S!=='undefined'&&S&&SCENE3D[S.scene])||kind;
+ if(typeof S!=='undefined'&&S&&(S.scene==='shadow'||S.scene==='chase'))
+  name=S.route==='park'?'parkKiller':'alleyKiller';
  const info=(BUILD[name]||BUILD.home)(scene);
  const camera=new THREE.PerspectiveCamera(58,w/h,.1,80);
  camera.position.set(...info.cam);
